@@ -1,0 +1,106 @@
+[
+  {
+    "id": "cepillado",
+    "name": "Cepillado y planchado",
+    "category": "Cabello",
+    "duration": 90,
+    "price": 40000,
+    "consult": false
+  },
+  {
+    "id": "gel",
+    "name": "Builder gel",
+    "category": "Uñas",
+    "duration": 150,
+    "price": 100000,
+    "consult": false
+  },
+  {
+    "id": "cejas",
+    "name": "Cejas con cera",
+    "category": "Cejas y pestañas",
+    "duration": 20,
+    "price": 20000,
+    "consult": false
+  },
+  {
+    "id": "corte",
+    "name": "Corte con diseño",
+    "category": "Cabello",
+    "duration": 40,
+    "price": 50000,
+    "consult": false
+  },
+  {
+    "id": "facial",
+    "name": "Limpieza facial sencilla",
+    "category": "Estética",
+    "duration": 60,
+    "price": 130000,
+    "consult": false
+  },
+  {
+    "id": "pierna",
+    "name": "Depilación media pierna",
+    "category": "Depilación",
+    "duration": 30,
+    "price": 40000,
+    "consult": false
+  },
+  {
+    "id": "peinado",
+    "name": "Peinado",
+    "category": "Cabello",
+    "duration": 60,
+    "price": 60000,
+    "consult": true
+  },
+  {
+    "id": "express",
+    "name": "Pestañas express",
+    "category": "Cejas y pestañas",
+    "duration": 30,
+    "price": 50000,
+    "consult": true
+  },
+  {
+    "id": "maquillaje",
+    "name": "Maquillaje",
+    "category": "Estética",
+    "duration": 90,
+    "price": 150000,
+    "consult": true
+  },
+  {
+    "id": "puntas",
+    "name": "Corte de puntas",
+    "category": "Cabello",
+    "duration": 30,
+    "price": 35000,
+    "consult": false
+  },
+  {
+    "id": "tinte",
+    "name": "Aplicación de tinte",
+    "category": "Cabello",
+    "duration": 90,
+    "price": 70000,
+    "consult": false
+  },
+  {
+    "id": "henna",
+    "name": "Cejas con henna",
+    "category": "Cejas y pestañas",
+    "duration": 40,
+    "price": 45000,
+    "consult": true
+  },
+  {
+    "id": "axilas",
+    "name": "Depilación de axilas",
+    "category": "Depilación",
+    "duration": 20,
+    "price": 20000,
+    "consult": false
+  }
+]

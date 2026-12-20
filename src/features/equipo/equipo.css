@@ -1,0 +1,46 @@
+.equipoPanel{padding-top:10px;overflow-wrap:anywhere}
+.tituloEquipo,.botonesEquipo,.personaEquipo,.resumenEquipo,.cupoEquipo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tituloEquipo {justify-content:space-between}
+.tituloEquipo h3,.integrante h4,.integrante dialog h3 {margin:0}
+.cupoEquipo,.propietaria,.integrante small,.resumenEquipo {font-size:14px;color:var(--muted)}
+.cupoEquipo{padding:10px 16px;border-radius:15px;background:var(--rose)}
+.propietaria{margin-top:25px}
+.personaEquipo{display:grid;grid-template-columns:50px 1fr}
+.avatarEquipo{display:grid;place-items:center;width:50px;aspect-ratio:1;border-radius:50%;background:#f8e9ed;font-family:var(--serif);font-weight:650;color:var(--wine);font-size:23px;text-transform:uppercase}
+.resumenEquipo {width:100%;gap:8px}
+.resumenEquipo span {background:#faf5f5;padding:5px 10px;border-radius:12px;font-size:13px}
+.integrante details {border-top:1px solid var(--line);font-size:14px}
+.integrante details summary {font-weight:600;color:var(--wine)}
+.integrante details label {min-width:0}
+.panel article.integrante {padding-bottom:12px}
+.botonesEquipo {justify-content:flex-end}
+.botonEstado {color:var(--muted);display:flex;align-items:center;gap:6px;padding:6px 10px;min-height:44px;font-size:14px}
+.botonEstado:hover {color:var(--wine)}
+.integrante dialog{width:min(94vw,640px);padding:26px 24px;color:var(--ink)}
+.integrante dialog h3{padding-right:40px;margin-bottom:18px}
+.integrante .editorEquipo{display:block}
+.integrante .editorEquipo h4 {margin-top:22px}
+.integrante dialog p {font-size:14px}
+.datosEquipo {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:12px}
+.panel .editorEquipo input:not([type=checkbox]){font-weight:400;font-size:16px;margin-top:6px}
+.listaEquipo {margin-top:12px}
+.listaEquipo:has(.opcionEquipo:not([hidden])) .sinOpciones{display:none}
+.opcionEquipo {border-top:1px solid var(--line);padding:10px 4px}
+.opcionEquipo>label{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:48px}
+.opcionEquipo small{display:block;font-weight:400;font-size:13px}
+.opcionEquipo input[type=checkbox]{accent-color:var(--wine);width:20px;height:20px;flex:none}
+.opcionEquipo .datosEquipo{margin-block:8px;padding-left:32px}
+.guardarEquipo{position:sticky;bottom:-26px;background:white;padding:14px 0;border-top:1px solid var(--line)}
+.equipoPanel [role=alert]{color:#942641}
+@media(max-width:600px){
+.panel article.integrante{padding:14px 12px 8px}
+.integrante dialog{padding:22px 15px}
+.integrante dialog h3{font-size:28px}
+.botonesEquipo{width:100%;justify-content:space-between;gap:6px}
+.panel .botonesEquipo button{font-size:13px;padding:0 10px;gap:4px}
+.datosEquipo,.opcionEquipo .datosEquipo{padding-left:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.editorEquipo label{font-size:13px}
+.guardarEquipo{bottom:-22px}
+.cupoEquipo{padding:10px;gap:9px;font-size:13px}
+.equipoPanel input[type=datetime-local]{min-width:0}
+}

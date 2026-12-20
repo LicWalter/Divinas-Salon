@@ -1,0 +1,344 @@
+.gestion {
+  padding-top: 12px;
+  overflow-wrap: anywhere;
+}
+.gestion h3,
+.gestion h4,
+.gestion p {
+  margin: 0;
+}
+.encabezadoServicios,
+.accionesServicios,
+.accionesFila,
+.filaServicio small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.encabezadoServicios {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.encabezadoServicios p {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.accionesServicios {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.filtrosServicios {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 230px) minmax(0, 205px);
+  gap: 12px;
+  margin: 22px 0 16px;
+}
+.filtrosServicios div {
+  position: relative;
+}
+.filtrosServicios svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+}
+.panel .filtrosServicios input[type="search"] {
+  padding-left: 42px;
+}
+.panel .filtrosServicios :is(input, select) {
+  margin: 0;
+  min-width: 0;
+  font-size: 14px;
+}
+.listaServicios,
+.vacioServicios {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 0 20px;
+}
+.vacioServicios {
+  text-align: center;
+  margin-top: 20px;
+  padding: 56px 18px;
+}
+.vacioServicios svg {
+  margin: 0 auto 14px;
+  color: var(--wine);
+}
+.filaServicio {
+  display: grid;
+  grid-template-columns:
+    66px minmax(0, 1.6fr) minmax(110px, 0.72fr) minmax(155px, 1fr)
+    auto;
+  gap: 18px;
+  align-items: center;
+  padding: 16px 0;
+}
+.filaServicio + .filaServicio,
+.vistaServicio {
+  border-top: 1px solid var(--line);
+}
+.filaServicio :is(img, .sinFoto),
+.vistaServicio :is(img, .sinFoto) {
+  width: 66px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.filaServicio small,
+.vistaServicio small {
+  font-size: 13px;
+  color: var(--muted);
+  gap: 5px;
+  display: flex;
+}
+.filaServicio h4 {
+  line-height: 1.25;
+  margin-top: 4px;
+}
+.estadoServicio span {
+  display: inline-block;
+  background: var(--rose);
+  color: var(--wine);
+  border-radius: 20px;
+  padding: 5px 11px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.estadoServicio span[data-directo="true"] {
+  background: #edf6ef;
+  color: #28614c;
+}
+.estadoServicio small {
+  margin-top: 4px;
+}
+.accionesFila button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 9px;
+  color: var(--muted);
+  border-radius: 12px;
+}
+.accionesFila button:first-child {
+  font-weight: 600;
+  color: var(--wine);
+}
+.accionesFila button:hover {
+  background: var(--rose);
+}
+.gestion dialog {
+  padding: 26px;
+  width: min(95vw, 600px);
+  color: var(--ink);
+}
+.gestion dialog h3 {
+  padding-right: 32px;
+  margin-bottom: 18px;
+}
+.gestion dialog form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.gestion dialog .ancho {
+  grid-column: 1/-1;
+}
+.gestion dialog input:not([type="checkbox"]),
+.gestion textarea {
+  max-width: none;
+  width: 100%;
+  display: block;
+  font-weight: 400;
+  margin-top: 5px;
+  font-size: 16px;
+  min-width: 0;
+}
+.gestion textarea {
+  padding: 10px;
+  border: 1px solid #dbcdd1;
+  border-radius: 12px;
+  resize: vertical;
+  background: white;
+}
+.gestion dialog label.fotoServicio {
+  display: flex;
+  position: relative;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 12px;
+  padding: 8px 10px;
+  border: 1px dashed #c2a6af;
+}
+.fotoServicio span {
+  color: var(--wine);
+  white-space: nowrap;
+}
+.fotoServicio small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.fotoServicio:focus-within {
+  outline: 2px solid var(--wine);
+}
+.panel .gestion dialog input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.reglaServicio {
+  background: #fff7f8;
+  border-radius: 12px;
+  padding: 12px;
+}
+.reglaServicio p {
+  font-size: 13px;
+  margin-top: 6px;
+}
+.gestion label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gestion input[type="checkbox"] {
+  accent-color: var(--wine);
+  width: 19px;
+  height: 19px;
+}
+.gestion [role="alert"],
+.gestion [role="status"]:not(:empty) {
+  margin-block: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #edf6ef;
+  color: #28614c;
+}
+.gestion [role="alert"] {
+  background: var(--rose);
+  color: #8b1938;
+}
+.vistaServicio {
+  display: grid;
+  grid-template-columns: 66px 1fr;
+  gap: 16px;
+  padding-top: 16px;
+  margin-top: 16px;
+}
+.vistaServicio p {
+  font-size: 14px;
+  margin: 6px 0;
+  white-space: pre-line;
+}
+@media (max-width: 920px) {
+  .filaServicio {
+    grid-template-columns: 66px 1fr auto;
+    gap: 10px 14px;
+  }
+  .estadoServicio {
+    grid-column: 1/3;
+  }
+  .accionesFila {
+    justify-self: end;
+  }
+  .filtrosServicios {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filtrosServicios div {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 600px) {
+  .listaServicios {
+    padding: 0;
+    background: none;
+    border: 0;
+    display: grid;
+    gap: 12px;
+  }
+  .filaServicio {
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: white;
+    padding: 14px;
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .filaServicio :is(img, .sinFoto) {
+    width: 56px;
+    height: 56px;
+  }
+  .filaServicio h4 {
+    font-size: 17px;
+  }
+  .tarifaServicio,
+  .estadoServicio,
+  .accionesFila {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .accionesFila {
+    justify-self: stretch;
+    justify-content: space-around;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    margin-bottom: -8px;
+  }
+  .estadoServicio small {
+    margin: 0;
+  }
+  .gestion .accionesServicios {
+    gap: 6px;
+    width: 100%;
+    justify-content: stretch;
+  }
+  .gestion .accionesServicios button {
+    padding: 0 8px;
+    font-size: 13px;
+    gap: 5px;
+    flex: 1;
+    white-space: nowrap;
+  }
+  .gestion .accionesServicios button:only-child {
+    flex: none;
+    padding: 0 16px;
+  }
+  .gestion dialog {
+    padding: 20px 16px 14px;
+  }
+  .gestion dialog h3 {
+    font-size: 29px;
+    margin-bottom: 14px;
+  }
+  .gestion dialog form {
+    gap: 9px;
+  }
+  .panel .gestion dialog input:not([type="checkbox"], [type="file"]) {
+    padding: 9px 10px;
+  }
+  .gestion dialog form label {
+    font-size: 13px;
+  }
+  .filtrosServicios {
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .panel .filtrosServicios select {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+}
