@@ -45,6 +45,7 @@ beforeAll(async () => {
   if (process.env.DATABASE_URL || process.env.VERCEL) throw Error("Solo local");
   await admin.begin(async (t) => {
     await t`insert into salon.businesses values (${id},'Prueba aislada',${slug},'America/Bogota',true)`;
+    await t`insert into salon.subscriptions(business_id,plan_id,status) values(${id},'free','active')`;
     await t`insert into salon.members(business_id,user_id,id,display_name,role,commission_default_bps) values(${id},${user},${user},'Prueba','owner',0),(${id},${staff},${person},'Test','stylist',4000)`;
     await t`insert into salon.services(business_id,id,name,category,duration_min,price_cop,online_bookable) values(${id},'corte','Corte','Cabello',30,35000,true),(${id},'gel','Gel','Uñas',60,50000,true),(${id},'peinado','Peinado','Cabello',20,60000,false)`;
     await t`insert into salon.member_services select ${id},${person},id,null from salon.services where business_id=${id}`;
@@ -67,6 +68,7 @@ afterAll(async () => {
       "time_off",
       "working_hours",
       "member_services",
+      "subscriptions",
       "members",
       "services",
     ]) {

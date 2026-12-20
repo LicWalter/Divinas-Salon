@@ -61,8 +61,9 @@ El horizonte de 10 a 12 semanas del DOCX es una meta. Cada fila tiene una prueba
 | 8–9   | Cupos por tramo, página configurable por salón, galería y consulta previa disponibles en local.                                                                                                                                                                                                                                      |
 | 10–12 | Reservas con consentimiento, agenda por día, actualización por eventos, alta manual y fichas restringidas. Pendiente validar protección y Realtime alojados.                                                                                                                                                                         |
 | 13–15 | Trabajador local, firmas, reintentos, canales simulados y autogestión por enlace. Pendientes los proveedores y el programador de nube.                                                                                                                                                                                               |
-| 16–17 | Pago simulado por un medio, una unidad opcional de producto, informe de caja de hoy y comisiones por línea. Faltan cantidades variables, cierre formal y conciliación con la administración.                                                                                                                                         |
-| 18–23 | Tablas base de planes y suscripción. Archivo de CI preparado y sin ejecución remota. Pendientes derechos, cobro recurrente, reportes históricos, PWA, privacidad final, observabilidad y beta.                                                                                                                                       |
+| 16–17 | Inventario, ventas de varios productos, pagos mixtos, comisiones y cierre diario conciliado en local.                                                                                                                                                                                                                                |
+| 18    | Límites de Gratis, Pro, Plus y prueba única aplicados en equipo y reservas.                                                                                                                                                                                                                                                          |
+| 19–23 | Pendientes cobro recurrente, reportes por periodo, PWA, privacidad final, observabilidad y beta.                                                                                                                                                                                                                                     |
 
 El recorrido de demo utiliza datos de prueba para validar las decisiones del producto. No se han enviado mensajes, creado recursos en la nube, cobrado dinero ni publicado el sitio.
 
@@ -86,7 +87,7 @@ El recorrido de demo utiliza datos de prueba para validar las decisiones del pro
 
 ## Fase 6 · Equipo y tarifas en local
 
-1. La migración `20261220080153_equipo_tarifas.sql` aplica el máximo de la suscripción. Walter confirmó cuatro cuentas activas en el plan gratuito, incluidas propiedad y recepción. Los códigos pendientes caducan en 24 horas y no reservan cupo. Se permite el alta en suscripciones activas, de prueba y en gracia. Las condiciones comerciales de los demás planes se definirán en la fase 18.
+1. La migración `20261220080153_equipo_tarifas.sql` aplica el máximo de la suscripción. Walter confirmó cuatro cuentas activas en el plan gratuito, incluidas propiedad y recepción. Los códigos pendientes caducan en 24 horas y no reservan cupo. Se permite el alta en suscripciones activas, de prueba y en gracia. Los límites provisionales de los planes se documentan en la fase 18.
 2. Se reprodujo el exceso de cupo con dos conexiones. La aceptación y la reactivación ahora comprueban el límite bajo bloqueo por salón y validan la identidad. Se conserva una sola membresía activa por cuenta. El seed retiró del recuento la antigua identidad ficticia de propiedad de Divinas. La cuenta verificada de la demo permanece activa.
 3. La propiedad puede consultar y revocar invitaciones, editar integrantes, asignar y retirar servicios, fijar tarifas y comisiones, desactivar y reactivar. Se impide desactivar a una profesional con citas confirmadas pendientes. La migración `20261220144036_permisos_equipo.sql` retira el permiso de edición directa de integrantes y devuelve un identificador de invitación para ocultar códigos revocados.
 4. Las asignaciones se guardan juntas con control de versión. Retirar una conserva las referencias históricas. Los precios se almacenan en pesos enteros y las comisiones en puntos básicos. La tarifa particular y la comisión por servicio tienen prioridad sobre los valores base. La ficha muestra el mínimo, determina la profesional elegible por tramo y confirma importes antes de reservar. PostgreSQL recalcula los valores y los conserva en cita y venta.
@@ -147,7 +148,31 @@ Pasaron 14 pruebas unitarias, 26 de PostgreSQL y 10 de navegador. Pasaron ESLint
 
 Se reprodujo un 404 al gestionar una visita de Divinas. La ruta de gestión ahora permite el piloto mientras su nombre sigue reservado en el registro. Dos sesiones independientes comprobaron alta y cancelación sin recargar. También se verificaron la rotación del enlace, la edición y revocación de permisos, la recuperación de un bloqueo vencido, las firmas inválidas y la repetición de solicitudes. El comando local de recordatorios respondió con la cola vacía. Las pruebas con avisos pendientes se hicieron con un salón transitorio aislado. No hubo entregas externas.
 
-**Siguiente entrega local** — Fase 16. Ampliar la caja de demostración con productos, cantidades y validación completa de existencias y pagos.
+## Fase 16 · Productos, inventario y pagos
+
+La migración `20261220153431_productos_ventas.sql` permite a propiedad crear, editar, desactivar y reactivar productos. El stock se modifica con control de versión. Propiedad y recepción pueden registrar una venta por cita atendida y añadir varios productos en cantidades enteras. La aplicación valida la entrada y PostgreSQL comprueba pertenencia, estado, versiones, cantidades, tarifas y existencias. Los pagos pueden combinar efectivo, Nequi, tarjeta y transferencia y deben sumar el importe exacto. La actualización de stock, los valores históricos, las líneas y los pagos se confirman juntos. Si una línea falla se conserva el estado anterior.
+
+La venta conserva los nombres de servicio, producto y profesional. Las ventas previas se completaron con los nombres de servicio guardados en la cita y los nombres disponibles de producto y profesional al migrar. No hay cargo bancario, impresora fiscal ni facturación electrónica.
+
+## Fase 17 · Comisiones y cierre diario
+
+La migración `20261220194220_cierre_diario.sql` separa el cálculo de ventas por línea de la suma de pagos. Así una venta con dos medios no duplica la comisión. El porcentaje de la reserva se copia al cobrar, se redondea al peso por línea y los productos mantienen comisión cero. La fecha de caja se determina al registrar el pago en America/Bogota. No depende de la fecha de la cita.
+
+Propiedad o recepción pueden conciliar hoy o una fecha anterior. Cada medio debe coincidir por separado. El cierre guarda resumen, conteo, integrante y hora. Comparte bloqueo por negocio con las ventas. Un segundo cierre o una nueva venta para el día cerrado se rechazan, también desde las funciones de la demo anterior. En esta versión el cierre es definitivo. El historial se consulta desde Caja y está aislado por salón mediante RLS.
+
+## Fase 18 · Derechos por plan
+
+La migración `20261220194557_derechos_planes.sql` contiene los límites provisionales confirmados por Walter. La interfaz usa los datos de PostgreSQL. Gratis incluye cuatro cuentas y cien visitas mensuales. Pro admite diez y quinientas. Plus no tiene tope de cuentas ni de citas. Se puede activar una sola prueba Pro de 14 días por salón desde Gratis. La simulación de cambio de plan requiere propiedad y la instalación local. Falta acordar precios y condiciones comerciales con el piloto.
+
+Los cupos de equipo incluyen todos los roles activos. Los cambios manuales a un plan inferior requieren que el equipo quepa en él. Al vencer la prueba vuelven los límites gratuitos sin expulsar miembros ni borrar registros. Si se supera un límite se bloquean nuevas altas de ese tipo. Los estados de mora, cancelación y gracia vencida impiden nuevas altas y reservas. El contador mensual considera visitas por fecha local, incluidas atendidas e inasistencias. Se excluyen canceladas. Mover dentro del mes conserva el cupo y cambiar de mes exige uno libre en destino. La escritura comprueba el límite bajo el bloqueo del salón después de reconocer reintentos.
+
+### Validación y mantenimiento de GitHub Actions
+
+Se reprodujeron en una copia limpia de Windows los 89 archivos con saltos CRLF y los fallos de apagado sin directorio de datos. `.gitattributes` conserva LF. El flujo usa las acciones v6 y comprueba si se intentó arrancar cada servicio antes de detenerlo. Los scripts también admiten una instalación vacía. Al superar ese paso apareció la ausencia de Get-FileHash en el ejecutor. El instalador de Auth verifica los mismos SHA-256 con .NET. La [ejecución de la corrección](https://github.com/LicWalter/Divinas-Salon/actions/runs/50644758578) pasó en Windows.
+
+Se ensayaron pagos insuficientes, inventario simultáneo, ventas duplicadas, cierre concurrente, cambios de comisión, cruce de salón, dos solicitudes para la última reserva, traslado hacia un mes lleno y expiración de la prueba. El recorrido de navegador usa un salón temporal propio para probar el cierre sin modificar la caja del piloto.
+
+**Siguiente entrega** — Fase 19. Validar condiciones, precios y pasarela para suscripciones del salón antes de probar cobros.
 
 ## Antes de conectar el negocio
 

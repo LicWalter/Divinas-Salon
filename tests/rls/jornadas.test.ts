@@ -86,6 +86,7 @@ const blocked = "00000000-0000-0000-0000-000000000000";
 beforeAll(async () => {
   await db.begin(async (t) => {
     await t`insert into salon.businesses(id,name,slug,catalog_published) values(${b},'Salón',${slug},true)`;
+    await t`insert into salon.subscriptions(business_id,plan_id,status) values(${b},'free','active')`;
     await t`insert into salon.members(business_id,id,user_id,display_name,role) values(${b},${owner},${owner},'Dueña','owner'),(${b},${p},${p},'Ana','stylist'),(${b},${q},${q},'Luz','stylist')`;
     await t`insert into salon.services(business_id,id,name,category,duration_min,price_cop,online_bookable) values(${b},'gel','Gel','Uñas',30,50000,true)`;
     await t`insert into salon.member_services(business_id,member_id,service_id) values(${b},${p},'gel'),(${b},${q},'gel')`;
@@ -104,6 +105,7 @@ afterAll(async () => {
       "working_hours",
       "member_services",
       "services",
+      "subscriptions",
       "members",
     ])
       await t`delete from salon.${t(table)} where business_id=${b}`;

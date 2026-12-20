@@ -1,3 +1,5 @@
+import type { Derechos, Nivel } from "@/features/planes/Planes";
+import type { Producto, Recibo, Resumen } from "@/features/caja/modelo";
 import type { Catalogo } from "@/features/reservas";
 import type { Horario, Ausencia } from "@/features/jornadas/modelo";
 import type { Integrante, Opcion, Asignacion } from "@/features/equipo/modelo";
@@ -94,17 +96,20 @@ select s.id,s.name,s.category,s.description,s.price_cop,s.duration_min,s.deposit
           sql`select member_id,service_id,price_override_cop,commission_bps from salon.member_services where is_active`,
         )
       : [];
-    const plan = gestion
-      ? (
-          await tx.execute<{
-            plan_id: string;
-            max_members: number | null;
-            enabled: boolean;
-          }>(
-            sql`select plan_id,max_members,status in ('active','trialing','grace') enabled from salon.subscriptions join salon.plans on code=plan_id`,
+    const plan =
+      gestion || (tab === "Planes" && role === "owner")
+        ? (
+            await tx.execute<Derechos>(
+              sql`select * from salon.entitlements(${business_id},${day ?? null})`,
+            )
+          )[0]
+        : null;
+    const niveles =
+      tab === "Planes" && role === "owner"
+        ? await tx.execute<Nivel>(
+            sql`select code,max_members,max_appointments_month from salon.plans order by max_members nulls last`,
           )
-        )[0]
-      : null;
+        : [];
     const pendientes = gestion
       ? await tx.execute<{
           id: string;
@@ -112,29 +117,32 @@ select s.id,s.name,s.category,s.description,s.price_cop,s.duration_min,s.deposit
           expires_at: string;
         }>(sql`select * from salon.pending_invites(${business_id})`)
       : [];
-    const productos = propia
-      ? []
-      : await tx.execute<{
-          id: string;
-          name: string;
-          price_cop: number;
-          stock: number;
-        }>(sql`select * from salon.products`);
+    const productos =
+      propia || !["Caja", "Agenda"].includes(tab)
+        ? []
+        : await tx.execute<Producto>(
+            sql`select * from salon.products order by is_active desc,name,id`,
+          );
     const misLineas = propia
       ? await tx.execute<{ amount: number; bps: number }>(
           sql`select quantity*unit_price_cop amount,commission_bps_snapshot bps from salon.sale_lines where member_id=${member_id}`,
         )
       : [];
-    const lineas = propia
-      ? []
-      : await tx.execute<{
-          member_id: string | null;
-          amount: number;
-          bps: number;
-          method: string;
-        }>(
-          sql`select l.member_id, l.quantity*l.unit_price_cop amount,l.commission_bps_snapshot bps,p.method from salon.sales s join salon.sale_lines l on l.sale_id=s.id and l.business_id=s.business_id join salon.payments p on p.sale_id=s.id and p.business_id=s.business_id where s.cash_date=(now() at time zone 'America/Bogota')::date`,
-        );
+    const caja =
+      tab === "Caja" && !propia
+        ? (
+            await tx.execute<{ resumen: Resumen; cerrada: string | null }>(
+              sql`select salon.cash_summary(${business_id},${day ?? null}) resumen,(select closed_at from salon.cash_closures where cash_date=${day ?? null}) cerrada`,
+            )
+          )[0]
+        : null;
+    const recibos = caja
+      ? await tx.execute<Recibo>(sql`select s.id,s.closed_at,s.total_cop,
+ (select jsonb_agg(jsonb_build_object('label',label,'quantity',quantity,'amount',quantity*unit_price_cop,'professional',professional_name) order by position)
+ from salon.sale_lines l where l.business_id=s.business_id and l.sale_id=s.id) lines,
+ (select jsonb_object_agg(method,amount_cop) from salon.payments where business_id=s.business_id and sale_id=s.id) payments
+ from salon.sales s where s.cash_date=${day ?? null} order by s.closed_at desc`)
+      : [];
     const verHorario = gestion || (propia && tab === "Agenda");
     const horarios = verHorario
       ? await tx.execute<Horario>(
@@ -158,9 +166,11 @@ select s.id,s.name,s.category,s.description,s.price_cop,s.duration_min,s.deposit
       opciones,
       asignaciones,
       plan,
+      niveles,
       pendientes,
       productos,
-      lineas,
+      caja,
+      recibos,
       horarios,
       bloqueos,
     };

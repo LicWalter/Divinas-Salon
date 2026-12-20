@@ -1,3 +1,6 @@
+import { Planes } from "@/features/planes/Planes";
+import { Caja } from "@/features/caja/Caja";
+import { Cobro } from "@/features/caja/Controles";
 import { z } from "zod";
 import { BuscarCitas } from "@/features/agenda/BuscarCitas";
 import { Directorio } from "@/features/agenda/Clientas";
@@ -26,12 +29,6 @@ const estados: Record<string, string> = {
   cancelled: "Cancelada",
   no_show: "No asistió",
 };
-const medios: Record<string, string> = {
-  cash: "Efectivo",
-  card: "Tarjeta",
-  transfer: "Transferencia",
-  nequi: "Nequi",
-};
 export default async function Agenda({
   searchParams,
 }: {
@@ -42,6 +39,7 @@ export default async function Agenda({
     profesional?: string;
     cliente?: string;
     perfil?: string;
+    plan?: string;
     error?: string;
     ficha?: string;
   }>;
@@ -57,6 +55,7 @@ export default async function Agenda({
     profesional,
     cliente,
     perfil,
+    plan: estadoPlan,
   } = await searchParams;
   if (!tabs.includes(tab)) redirect("/agenda");
   const diaLocal = z.iso.date().safeParse(day).data ?? fecha();
@@ -74,7 +73,7 @@ export default async function Agenda({
         <Link href="/">Volver al salón</Link>
       </main>
     );
-  const { citas, productos, servicios, lineas, equipo } = datos;
+  const { citas, productos, servicios, equipo } = datos;
   const activos = equipo.filter((m) => m.is_active).length;
   const limite = datos.plan?.max_members;
   const lleno = !datos.plan?.enabled || (limite != null && activos >= limite);
@@ -86,7 +85,6 @@ export default async function Agenda({
         (!profesional || c.profesionales.includes(profesional)) &&
         fecha(new Date(c.starts_at)) === diaLocal,
   );
-  const ingreso = lineas.reduce((sum, l) => sum + l.amount, 0);
   return (
     <main className="wrap panel">
       <div className="heading">
@@ -108,9 +106,11 @@ export default async function Agenda({
       </p>
       {error && (
         <p role="alert">
-          {error === "ficha"
-            ? "Indica una dirección y una ciudad para mostrar la ficha."
-            : "La cita o las existencias cambiaron. Revisa la agenda."}
+          {error === "plan"
+            ? "No se pudo cambiar el plan. Revisa el cupo y la disponibilidad de la prueba."
+            : error === "ficha"
+              ? "Indica una dirección y una ciudad para mostrar la ficha."
+              : "La cita o las existencias cambiaron. Revisa la agenda."}
         </p>
       )}
       <div className="tabs">
@@ -269,72 +269,38 @@ export default async function Agenda({
                     <ControlEnlace id={c.id} slug={actor.slug} />
                   )}
                 </div>
-                {tab === "Agenda" &&
-                  !c.paid &&
-                  ["confirmed", "completed"].includes(c.status) && (
-                    <form action={actualizar}>
-                      <input type="hidden" name="id" value={c.id} />
-                      {c.status === "confirmed" ? (
-                        <>
-                          <button
-                            className="primary"
-                            name="action"
-                            value="completed"
-                          >
-                            Marcar atendida
-                          </button>
-                          <button
-                            className="outline"
-                            name="action"
-                            value="no_show"
-                          >
-                            No asistió
-                          </button>
-                          <button
-                            className="outline"
-                            name="action"
-                            value="cancelled"
-                          >
-                            Cancelar
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <label>
-                            Producto
-                            <select name="product" defaultValue="">
-                              <option value="">Sin producto</option>
-                              {productos.map((p) => (
-                                <option
-                                  key={p.id}
-                                  value={p.id}
-                                  disabled={!p.stock}
-                                >
-                                  {p.name} · Total{" "}
-                                  {pesos(c.total + p.price_cop)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <label>
-                            Pago
-                            <select name="action">
-                              {Object.entries(medios).map(([key, name]) => (
-                                <option key={key} value={key}>
-                                  {name}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                          <button className="primary">Registrar pago</button>
-                        </>
-                      )}
-                    </form>
-                  )}
+                {tab === "Agenda" && !c.paid && c.status === "confirmed" && (
+                  <form action={actualizar}>
+                    <input type="hidden" name="id" value={c.id} />
+                    <button className="primary" name="action" value="completed">
+                      Marcar atendida
+                    </button>
+                    <button className="outline" name="action" value="no_show">
+                      No asistió
+                    </button>
+                    <button className="outline" name="action" value="cancelled">
+                      Cancelar
+                    </button>
+                  </form>
+                )}
+                {tab === "Agenda" && !c.paid && c.status === "completed" && (
+                  <Cobro id={c.id} base={c.total} productos={productos} />
+                )}
               </article>
             ))}
           </BuscarCitas>
         </>
+      ) : tab === "Planes" ? (
+        datos.plan ? (
+          <Planes
+            plan={datos.plan}
+            niveles={datos.niveles}
+            day={diaLocal}
+            ok={estadoPlan === "ok"}
+          />
+        ) : (
+          <p>El salón no tiene un plan configurado.</p>
+        )
       ) : tab === "Servicios" ? (
         <>
           <Publicacion resultado={error ?? ficha} />
@@ -414,42 +380,15 @@ export default async function Agenda({
       ) : (
         <>
           <Refresh />
-          <h3>Caja de hoy · {pesos(ingreso)}</h3>
-          <article>
-            {Object.entries(medios).map(([key, name]) => (
-              <div key={key}>
-                {name}
-                <h4>
-                  {pesos(
-                    lineas
-                      .filter((l) => l.method === key)
-                      .reduce((sum, l) => sum + l.amount, 0),
-                  )}
-                </h4>
-              </div>
-            ))}
-          </article>
-          <h3>Comisiones</h3>
-          {equipo
-            .filter((m) => m.role === "stylist")
-            .map((m) => (
-              <article key={m.id}>
-                <h4>{m.display_name}</h4>
-                <b>
-                  {pesos(
-                    lineas
-                      .filter((l) => l.member_id === m.id)
-                      .reduce((sum, l) => sum + comision(l.amount, l.bps), 0),
-                  )}
-                </b>
-              </article>
-            ))}
-          <h3>Productos disponibles</h3>
-          {productos.map((p) => (
-            <article key={p.id}>
-              {p.name} · {p.stock} unidades <b>{pesos(p.price_cop)}</b>
-            </article>
-          ))}
+          {datos.caja && (
+            <Caja
+              {...datos.caja}
+              day={diaLocal}
+              owner={actor.role === "owner"}
+              productos={productos}
+              recibos={datos.recibos}
+            />
+          )}
         </>
       )}
     </main>

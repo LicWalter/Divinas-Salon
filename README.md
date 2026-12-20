@@ -21,7 +21,7 @@ Si ya está abierto el servidor, entra por los enlaces de arriba. Cuando la base
 1. Abre [Registro](http://127.0.0.1:3017/registro). Usa un correo ficticio único y una contraseña de prueba de al menos diez caracteres. En local Auth confirma automáticamente el correo, sin comprobar que controlas el buzón. Nunca reutilices una clave personal.
 2. Escribe tu nombre y el del salón. El identificador se genera automáticamente y puedes ajustarlo. La cuenta queda como propietaria de un salón vacío en el plan gratuito. El identificador queda reservado y la página aún no se publica.
 3. En **Equipo**, elige **Recepción** o **Profesional** y pulsa **Generar código**. Cópialo en ese momento. Permite un solo ingreso durante 24 horas y no se envía por correo. Usa otra sesión del navegador para crear una segunda cuenta. Pulsa **Tengo un código de equipo** e introduce tu nombre y el código. Cada cuenta admite una membresía activa en esta versión.
-4. **Propiedad** administra servicios, equipo, agenda, clientas y caja. **Recepción** opera agenda, clientas y caja. **Profesional** solo ve sus propios tramos y el acumulado de sus comisiones. Selecciona **Cerrar sesión** para salir.
+4. **Propiedad** administra servicios, equipo, agenda, clientas, inventario, caja y planes. **Recepción** opera agenda, clientas y caja. **Profesional** solo ve sus propios tramos y el acumulado de sus comisiones. Selecciona **Cerrar sesión** para salir.
 5. Para probar el salón precargado, ve a [Entrar](http://127.0.0.1:3017/login) y elige **Explorar demo de Divinas**. Es una cuenta de prueba local compartida, sin emisión de códigos. Los salones nuevos no reciben sus datos.
 
 ## Gestionar el equipo
@@ -76,12 +76,35 @@ El trabajador prepara solicitudes de WhatsApp y correo en memoria, sin transport
 
 Para una futura prueba autorizada, revisa [la configuración de desarrollo](supabase/optional/recordatorios-dev.sql) y las decisiones de las fases 13 y 14 en el plan. El SQL está separado de las migraciones. Las rutas actuales admiten solo la instalación local. Las variables opcionales de `.env.example` no activan envíos. Turnstile también queda desactivado por defecto. Su prueba con proveedor requiere ambas claves y un host permitido.
 
+## Vender y cerrar la caja
+
+Si actualizas una instalación existente ejecuta `npm run db:local` para aplicar las tres migraciones. Usa datos ficticios y preferiblemente un salón de prueba propio. Los cambios guardados en Divinas se comparten entre sesiones locales.
+
+1. **Inventario.** En [Caja](http://127.0.0.1:3017/agenda?tab=Caja), propiedad puede usar **Nuevo producto** o **Editar**. Indica precio unitario en COP, unidades disponibles y si está activo. Desmarca **Disponible para vender** para retirarlo del cobro. Si cambian las existencias en otra sesión, actualiza antes de intentar guardar.
+2. **Venta.** En [Agenda](http://127.0.0.1:3017/agenda), selecciona el día de la cita, pulsa **Marcar atendida** y luego **Registrar pago**. Introduce las cantidades de productos y elige un medio de pago o **Varios medios**. Puedes combinar efectivo, Nequi, transferencia y tarjeta. Confirma cuando el importe cuadre. Solo se registra la venta local, sin transacciones externas.
+3. **Revisión.** Caja muestra el total de servicios y productos, el desglose de pagos, las comisiones por profesional y el detalle en **Ventas del día**. La venta se registra en el día de Cali en que la cobras. El inventario siempre muestra las cantidades actuales.
+4. **Cierre.** Al terminar todas las ventas del día, pulsa **Cerrar caja**. Verifica cada medio, escribe el importe comprobado y marca la confirmación. Propiedad y recepción pueden cerrar. **El cierre es definitivo e impide registrar más ventas ese día.** Para consultar una fecha anterior, usa **Fecha en Cali** y **Consultar**.
+
+## Probar planes sin cobros
+
+Solo propiedad tiene acceso a [Planes](http://127.0.0.1:3017/agenda?tab=Planes). La vista permite revisar el consumo del mes actual y de los dos siguientes. Las condiciones son provisionales para las pruebas locales.
+
+| Plan   | Cuentas activas | Visitas por mes |
+| ------ | --------------: | --------------: |
+| Gratis |               4 |             100 |
+| Pro    |              10 |             500 |
+| Plus   |      Sin límite |      Sin límite |
+
+**Probar 14 días** habilita Pro una vez por salón desde Gratis. Al vencer, se aplican otra vez los límites de Gratis. Los botones **Simular** cambian el plan local sin recurrencia ni pagos. Si ya tienes más cuentas de las permitidas, desactiva las necesarias antes de cambiar manualmente a un plan menor.
+
+Una visita con varios servicios ocupa un solo cupo en el mes de la cita. Se incluyen las reservas públicas y las registradas en recepción. Cancelar libera el cupo. Reprogramar a otro mes exige disponibilidad allí. Si el mes se llena, la ficha deja de ofrecer horarios de ese mes.
+
 ## Recorrido de cinco minutos
 
 1. Abre el salón. Busca «uñas», revisa el carrusel y filtra por categorías. Selecciona **Cepillado y planchado** y **Builder gel**. Con los valores iniciales suman cuatro horas y $140.000 COP.
 2. Pulsa **Continuar**, elige Laura para cabello y Diana para uñas. Busca un día con cuatro horas consecutivas libres. Usa exclusivamente los datos ficticios propuestos y acepta la simulación.
 3. Confirma y abre la agenda con la cuenta de demo de Divinas. Conserva el enlace privado para reprogramar una vez o cancelar. El botón de WhatsApp abre un borrador de prueba y requiere envío manual.
-4. En **Agenda** marca la visita como atendida y registra el pago. Puedes sumar una unidad del champú de muestra. **Caja** presenta las ventas registradas hoy en Cali, el total por medio de pago y las comisiones. Con el ejemplo original, Laura recibe $16.000 y Diana $45.000. El producto de prueba no genera comisión. No se mueve dinero.
+4. En **Agenda** marca la visita como atendida y registra el pago. Puedes añadir varias unidades del champú de muestra. **Caja** presenta las ventas registradas hoy en Cali, el total por medio de pago y las comisiones. Con el ejemplo original, Laura recibe $16.000 y Diana $45.000. El producto de prueba no genera comisión. No se mueve dinero.
 5. En **Equipo** revisa jornada, bloqueos y porcentajes. En **Servicios** modifica duración, precio o visibilidad. Los cambios persisten y pueden alterar los escenarios de prueba. **Clientas** muestra el historial de visitas con filtro.
 6. Prueba **Peinado**. Al mezclarlo con otros servicios, la visita completa pasa a consulta previa por WhatsApp sin crear una cita. «Con anticipación» no determina una suma a pagar.
 

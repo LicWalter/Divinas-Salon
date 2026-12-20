@@ -11,9 +11,15 @@ export async function GET(req: Request) {
         actor.role === "stylist"
           ? await tx.execute(sql`select * from salon.my_schedule()`)
           : await tx.execute(
-              sql`select id,starts_at,status,attendance_reply from salon.appointments order by id`,
+              sql`select a.id,a.starts_at,a.status,a.attendance_reply,s.id as sale from salon.appointments a left join salon.sales s on s.business_id=a.business_id and s.appointment_id=a.id order by a.id`,
             );
-      return JSON.stringify(rows);
+      const cierres =
+        actor.role === "stylist"
+          ? []
+          : await tx.execute(
+              sql`select cash_date from salon.cash_closures order by cash_date`,
+            );
+      return JSON.stringify([rows, cierres]);
     });
   let stop = () => {};
   const stream = new ReadableStream({

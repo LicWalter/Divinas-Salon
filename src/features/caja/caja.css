@@ -1,0 +1,159 @@
+.caja,
+.cajaModal {
+  overflow-wrap: anywhere;
+}
+.encabezadoCaja,
+.balance,
+.importe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.encabezadoCaja {
+  margin: 30px 0 15px;
+}
+.panel .encabezadoCaja h3,
+.panel .balance h3 {
+  margin: 0;
+}
+.balance {
+  background: var(--wine);
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 20px;
+  color: white;
+}
+.panel .balance h3 {
+  font-size: clamp(34px, 5vw, 56px);
+  margin: 8px 0;
+}
+.balance .eyebrow,
+.balance h3 {
+  color: white;
+}
+.balance .outline {
+  background: white;
+  color: var(--wine);
+}
+.medios,
+.cuentas {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 14px 0;
+}
+@media (min-width: 740px) {
+  .medios {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.medios > div {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fbefef;
+}
+.medios svg,
+.medios strong {
+  color: var(--wine);
+}
+.medios strong {
+  font-size: clamp(17px, 2vw, 22px);
+}
+.recibos {
+  padding-block: 16px;
+  margin-top: 16px;
+  border-block: 1px solid var(--line);
+}
+.recibos summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.panel .formCaja {
+  display: block;
+}
+.formCaja fieldset {
+  min-width: 0;
+}
+.formCaja small {
+  display: block;
+  font-weight: 400;
+}
+.panel .formCaja input[type="number"] {
+  max-width: none;
+}
+.panel .formCaja .productoVenta {
+  display: grid;
+  grid-template-columns: 1fr 78px;
+  gap: 12px;
+  align-items: center;
+  padding-block: 6px;
+}
+.importe {
+  background: #fbefef;
+  padding: 14px;
+  border-radius: 12px;
+  color: var(--wine);
+  margin-block: 14px;
+}
+.panel .formCaja .consent {
+  margin-top: 16px;
+}
+.panel form.agendaSearch {
+  margin-top: 15px;
+}
+
+.panel .balance p {
+  color: #fff4f5;
+}
+.panel .cajaModal .formCaja .primary {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 0 0 6px white;
+}
+.panel .cajaModal .formCaja .primary:disabled {
+  opacity: 1;
+  background: #755a64;
+}
+.panel .cajaModal .formCaja .primary:focus-visible {
+  outline-offset: 4px;
+}
+.panel .planes > article {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 24px 42px;
+}
+.planes progress {
+  display: block;
+  width: 100%;
+  height: 9px;
+  margin-top: 8px;
+  appearance: none;
+  border-radius: 10px;
+  overflow: hidden;
+  border: none;
+  background: #f2e4e7;
+}
+.planes progress::-webkit-progress-bar {
+  background: #f2e4e7;
+}
+.planes progress::-webkit-progress-value {
+  background: var(--wine);
+  border-radius: 10px;
+}
+.planes progress::-moz-progress-bar {
+  background: var(--wine);
+  border-radius: 10px;
+}
+.panel .planes article[data-actual="true"] {
+  border-color: #b17083;
+  background: #fff6f6;
+}
+.planes .grid article {
+  margin-block: 0;
+}
+.planes .grid {
+  margin-top: 20px;
+}
