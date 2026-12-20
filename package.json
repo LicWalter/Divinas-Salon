@@ -17,7 +17,8 @@
     "db:stop": "node scripts/postgres.mjs stop",
     "demo": "npm run db:local && npm run auth:local && npm run dev",
     "auth:local": "node scripts/auth-local.mjs",
-    "auth:stop": "powershell.exe -NoProfile -File scripts/stop-auth.ps1"
+    "auth:stop": "powershell.exe -NoProfile -File scripts/stop-auth.ps1",
+    "reminders:local": "node scripts/recordatorios.mjs"
   },
   "dependencies": {
     "@fontsource-variable/cormorant-garamond": "5.3.1",
