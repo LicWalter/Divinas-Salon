@@ -26,6 +26,8 @@ Aplica a toda esta carpeta. Lee primero [el plan](PLAN-IMPLEMENTACION.md) y [el 
 - Horas semanales locales y citas en timestamptz. Dinero entero en pesos, porcentaje en puntos básicos y redondeo por línea. Conservar nombre, precio y comisión históricos. Bloquear las ventas repetidas y descontar producto dentro de la transacción.
 - Mantener separados consentimiento para agendar, recordatorios, marketing y notas sensibles. Nunca utilizar datos de clientas reales en pruebas. No enviar mensajes o pagos desde las pruebas. Verificar firmas e idempotencia antes de activar integraciones.
 - Mantener fuera de Git `.env.local`, `.local/`, secretos, artefactos de Next y reportes. El número de prueba solo se lee de la variable de entorno y se muestra al construir el enlace. No copiarlo a documentación, fixtures ni capturas públicas.
+- En autogestión usa el fragmento del enlace y envía el token en el cuerpo. Conserva solo el hash. Al mover o anular, invalida las tomas anteriores de la cola. Las señales de agenda no deben incluir información de la visita ni llegar a sesiones sin cambios visibles.
+- Las tareas de avisos pasan por `withWorker` y funciones con acceso limitado. Usa el identificador del salón de prueba al tomar lotes en tests. Mantén la simulación sin transporte externo y el SQL opcional de Supabase fuera de las migraciones locales. No ejecutes el trabajador continuo durante las pruebas.
 - Revisar las fuentes de `docs/FOTOS.md` antes de cambiar imágenes. Las fotos y el nombre del piloto se usan para evaluar la propuesta en local. Confirmar derechos, datos comerciales y agenda oficial antes del lanzamiento.
 
 <!-- BEGIN:nextjs-agent-rules -->

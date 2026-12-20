@@ -56,9 +56,11 @@ El horizonte de 10 a 12 semanas del DOCX es una meta. Cada fila tiene una prueba
 | 2–3   | PostgreSQL 17.12 local en Windows, seis migraciones en supabase/migrations, rol de ejecución restringido, Drizzle y permisos por transacción. Las pruebas cubren aislamiento, conflictos, cambios de horario, cancelación, ventas y comisión histórica. Aún falta repetir desde Supabase y auditar cada política con los tres roles. |
 | 4     | Supabase Auth verificado en Windows. Registro, inicio y cierre de sesión, alta atómica de salón y permisos por rol. Pendientes la validación alojada, Google y el correo real.                                                                                                                                                       |
 | 5     | Catálogo por salón implementado en local. Alta, edición, consulta previa, anticipos, vista previa privada, desactivación y reactivación.                                                                                                                                                                                             |
-| 6–9   | Tres profesionales de ejemplo, códigos de invitación, comisiones, horarios, bloqueos y disponibilidad local. Pendientes asignaciones y gestión completa del equipo, varios tramos editables por día y publicación por slug.                                                                                                          |
-| 10–12 | Reserva de varios servicios con consentimiento, cola, idempotencia y límite local. Agenda, estados e historial básico con actualización periódica. Falta protección de abuso para internet, Realtime, roles en la interfaz, alta manual y ficha detallada.                                                                           |
-| 13–15 | Se generan recordatorios y hay una función de toma de lotes sin trabajador activo. Enlace manual al WhatsApp de prueba. Cancelación y un cambio desde el diálogo con token transitorio. Pendientes enlace recuperable, firma del programador, reintentos, plantillas y entregas externas.                                            |
+| 6     | Equipo local operativo con invitaciones, asignaciones, tarifas, comisiones, control de cupos y reactivación.                                                                                                                                                                                                                         |
+| 7     | Turnos por profesional, pausas semanales, días libres y vacaciones o ausencias puntuales. Las reservas y reprogramaciones respetan los bloqueos.                                                                                                                                                                                     |
+| 8–9   | Cupos por tramo, página configurable por salón, galería y consulta previa disponibles en local.                                                                                                                                                                                                                                      |
+| 10–12 | Reservas con consentimiento, agenda por día, actualización por eventos, alta manual y fichas restringidas. Pendiente validar protección y Realtime alojados.                                                                                                                                                                         |
+| 13–15 | Trabajador local, firmas, reintentos, canales simulados y autogestión por enlace. Pendientes los proveedores y el programador de nube.                                                                                                                                                                                               |
 | 16–17 | Pago simulado por un medio, una unidad opcional de producto, informe de caja de hoy y comisiones por línea. Faltan cantidades variables, cierre formal y conciliación con la administración.                                                                                                                                         |
 | 18–23 | Tablas base de planes y suscripción. Archivo de CI preparado y sin ejecución remota. Pendientes derechos, cobro recurrente, reportes históricos, PWA, privacidad final, observabilidad y beta.                                                                                                                                       |
 
@@ -82,7 +84,70 @@ El recorrido de demo utiliza datos de prueba para validar las decisiones del pro
 4. Las miniaturas se procesan en el servidor con Sharp y se almacenan como WebP en PostgreSQL para la prueba local. Antes de escalar, evaluar almacenamiento por salón y carga bajo demanda. Los demás salones siguen sin página pública. El despliegue y la comprobación con proveedores continúan pendientes.
 5. Se probaron permisos de propiedad, recepción y profesional, dos catálogos independientes, rechazo de precios enviados por el cliente, ediciones simultáneas con revisión anterior, conservación del historial y el recorrido de una cuenta temporal en Playwright. Capturas del panel y el editor en 360 y 1440 px en `.local/`.
 
-**Siguiente entrega local** — Fase 6. Completar administración de integrantes, asignar servicios por profesional, configurar tarifas y comisiones particulares y validar los límites del plan en operaciones concurrentes.
+## Fase 6 · Equipo y tarifas en local
+
+1. La migración `20261220080153_equipo_tarifas.sql` aplica el máximo de la suscripción. Walter confirmó cuatro cuentas activas en el plan gratuito, incluidas propiedad y recepción. Los códigos pendientes caducan en 24 horas y no reservan cupo. Se permite el alta en suscripciones activas, de prueba y en gracia. Las condiciones comerciales de los demás planes se definirán en la fase 18.
+2. Se reprodujo el exceso de cupo con dos conexiones. La aceptación y la reactivación ahora comprueban el límite bajo bloqueo por salón y validan la identidad. Se conserva una sola membresía activa por cuenta. El seed retiró del recuento la antigua identidad ficticia de propiedad de Divinas. La cuenta verificada de la demo permanece activa.
+3. La propiedad puede consultar y revocar invitaciones, editar integrantes, asignar y retirar servicios, fijar tarifas y comisiones, desactivar y reactivar. Se impide desactivar a una profesional con citas confirmadas pendientes. La migración `20261220144036_permisos_equipo.sql` retira el permiso de edición directa de integrantes y devuelve un identificador de invitación para ocultar códigos revocados.
+4. Las asignaciones se guardan juntas con control de versión. Retirar una conserva las referencias históricas. Los precios se almacenan en pesos enteros y las comisiones en puntos básicos. La tarifa particular y la comisión por servicio tienen prioridad sobre los valores base. La ficha muestra el mínimo, determina la profesional elegible por tramo y confirma importes antes de reservar. PostgreSQL recalcula los valores y los conserva en cita y venta.
+5. Las pruebas locales cubren el último cupo entre dos altas y entre una reactivación y un alta, el rechazo de cambios ajenos, invitaciones revocadas, comisiones históricas y reserva por profesional. La interfaz se revisó en 360 y 1440 px. Las invitaciones siguen siendo manuales por código. El despliegue, el correo real y las pruebas de Supabase alojado quedan pendientes.
+
+Validación final local de la fase 6 con 9 pruebas unitarias, 12 de base y 6 de navegador aprobadas. También pasaron ESLint, TypeScript, comprobación de formato y compilación. Se comprobó con dos profesionales del mismo salón que la segunda no podía consultar agenda, ventas ni asignaciones de la primera.
+
+## Fase 7 · Jornadas y ausencias en local
+
+1. Se reprodujo la limitación del editor anterior. Cada escritura reemplazaba la jornada entera por un turno. La migración `20261220144759_jornadas_ausencias.sql` conserva los intervalos existentes y añade pausas por turno, tipo de ausencia, día completo y revisión por profesional. Se revocó el acceso a los escritores anteriores. El seed no restaura los días de un calendario vaciado deliberadamente.
+2. Propiedad administra varios turnos por día y puede copiar una jornada a otros días. Las pausas de almuerzo y descanso se guardan dentro del turno semanal. Los turnos no atraviesan la medianoche. Cada servicio debe caber completo en un turno, sin cruzar pausas ni bloqueos. La profesional consulta su propia jornada sin permisos de edición.
+3. Las vacaciones incluyen el último día seleccionado. Los permisos por horas y días se convierten de America/Bogota a rangos de instantes con fin exclusivo. Al modificar o retirar una ausencia no se alteran los turnos semanales. No se guardan explicaciones personales de las ausencias.
+4. Horarios, reservas y reprogramaciones usan la misma comprobación de disponibilidad. La escritura se serializa por salón y se rechaza si la revisión cambió. Ante una cita confirmada incompatible se revierte la operación completa. Las pruebas en PostgreSQL incluyen domingo, dos turnos, descanso, almuerzo, fin exacto, cambio de fecha UTC, dos profesionales y una reserva simultánea con un bloqueo.
+
+Validación local de la fase 7 con 11 pruebas unitarias, 16 de base de datos y 6 de navegador aprobadas. Pasaron ESLint, TypeScript, formato y compilación. Se revisaron las capturas de jornadas, turnos y vacaciones en 360 y 1440 px. En una instancia aislada sin conexión a PostgreSQL la ficha mostró el aviso y deshabilitó la selección de servicios. No se modificaron horarios comerciales reales ni se desplegó en nube.
+
+## Fases 8 a 15 · Entrega local
+
+### 8 · Disponibilidad
+
+La migración `20261220145955_disponibilidad_publicacion.sql` valida la selección y la revisión de cada servicio antes de calcular opciones. Se probaron el orden inverso, las duraciones diferentes, el último comienzo válido, un bloqueo intermedio y la asignación automática. Se rechazan duplicados. La reserva vuelve a comprobar los tramos al escribir.
+
+### 9 · Página por salón
+
+Cada negocio nuevo nace privado. Propiedad controla la ficha local desde Servicios. La página pública muestra datos editoriales, catálogo, fotos disponibles, horarios y mapa. Divinas mantiene la página de referencia y el contacto temporal de la demo se usa exclusivamente para borradores de prueba. El recorrido de navegador comprueba el slug de un segundo salón, la búsqueda sin tildes, la selección por teclado y la ausencia de la marca del piloto en esa ficha.
+
+### 10 · Reserva
+
+La migración `20261220150207_reservas_agenda_clientas.sql` conserva la transacción, los precios históricos, la exclusión de tramos y la idempotencia. Se normaliza el celular colombiano y se separan las versiones de autorización para agendar y recibir avisos. Solo se conserva el correo opcional si hay permiso. En local se admiten doce intentos por minuto y por salón desde el equipo o por miembro en el alta manual. El origen y el host deben coincidir. Antes de abrir a internet falta establecer el origen real mediante un proxy de confianza y probar [Turnstile](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/) con el dominio permitido. La comprobación de servidor está preparada y desactivada en las pruebas locales.
+
+### 11 · Agenda
+
+Las consultas usan el día de Cali. Propiedad y recepción filtran por profesional y registran visitas directas aunque la ficha esté oculta. Los nombres buscados se filtran en memoria. Cada profesional ve su propio día. PostgreSQL notifica cambios sin datos personales y el servidor compara la agenda autorizada por sesión antes de emitir una señal SSE. La interfaz vuelve a consultar con sesión y permisos. Se mantiene una consulta periódica de respaldo si se pierde la conexión. El ensayo alojado de Supabase Realtime queda pendiente.
+
+### 12 · Clientas
+
+El directorio admite nombre o teléfono e historial por clienta. Se distinguen preferencias de uso general y datos sensibles. Las notas requieren rol de propiedad y permiso activo incluso en consultas directas. Al revocarlo se eliminan las notas y se conserva la revocación. Retirar el permiso de avisos desactiva recordatorios y retira el correo de respaldo. No se concede marketing.
+
+### 13 · Cola y programador
+
+La migración `20261220150540_cola_canales_autogestion.sql` añade el rol restringido de trabajador. Solo las visitas con permiso generan confirmación y avisos a 24 y 2 horas si aún corresponde. Las tomas usan bloqueo de filas con SKIP LOCKED y un identificador temporal de 90 segundos. Una toma vencida se recupera y la anterior ya no puede completar el aviso. Antes de finalizar se vuelve a comprobar la visita. Los fallos se reintentan al minuto y dos minutos después. Los avisos de WhatsApp agotados dan paso al correo si existe.
+
+La simulación se ejecuta con `npm run reminders:local`. El programador local exige firma, ventana de cinco minutos e identificador único. El PostgreSQL integrado carece de pg_cron, pg_net y Vault. Se preparó un [script opcional](supabase/optional/recordatorios-dev.sql) para un proyecto futuro, siguiendo la [guía de programación de Supabase](https://supabase.com/docs/guides/functions/schedule-functions). Requiere un receptor HTTPS independiente configurado para desarrollo, secretos propios en Vault y prueba de la firma sobre el cuerpo enviado por pg_net. No se ejecutó en la nube.
+
+### 14 · Canales simulados
+
+Walter eligió simulación local. Se construyen solicitudes de [WhatsApp Cloud API](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates/) y [Resend](https://resend.com/docs/api-reference/emails/send-email) sin transportarlas. Las plantillas propuestas son `salonya_confirmation`, `salonya_h24` y `salonya_h2`, con salón, fecha y botones de asistencia y solicitud de cambio. La migración `20261220151209_respuestas_avisos.sql` vincula cada respuesta con el aviso y el teléfono de destino. El botón registra la intención en la agenda. Mover una visita requiere el enlace privado.
+
+Los webhooks de prueba en `/api/webhooks/whatsapp` y `/api/webhooks/resend` validan firmas y deduplican identificadores. Antes de activar envíos se necesita verificar dominio y remitente, aprobar plantillas, definir versión y número de Meta, montar el transporte autorizado, vincular estados del proveedor con cada entrega y probar respuestas, fallos y reintentos en sandbox. No introducir credenciales en el repositorio ni el chat.
+
+### 15 · Autogestión
+
+La URL contiene un token aleatorio en el fragmento. La aplicación lo remite en el cuerpo de la petición y almacena solo su hash. El acceso vence al inicio de la visita y depende del salón y del estado de la cita. Propiedad o recepción pueden rotarlo o revocarlo. Un solo cambio conserva profesionales, tramos y valores históricos. Si falla, se conserva la visita anterior. Reprogramar reconstruye la cola según el consentimiento y cancelar invalida toda toma pendiente. Se probó el caso particular del slug reservado del piloto.
+
+### Validación de las fases 8 a 15
+
+Pasaron 14 pruebas unitarias, 26 de PostgreSQL y 10 de navegador. Pasaron ESLint, TypeScript, la verificación de formato y la compilación de Next.js. Las pruebas se ejecutaron con PostgreSQL y Supabase Auth locales. Se revisaron las capturas de la página de Divinas, la ficha de clienta y la autogestión en 360 y 1440 px. Una instancia aislada de la compilación sin acceso a PostgreSQL mostró el aviso de desconexión y deshabilitó los 13 servicios del piloto.
+
+Se reprodujo un 404 al gestionar una visita de Divinas. La ruta de gestión ahora permite el piloto mientras su nombre sigue reservado en el registro. Dos sesiones independientes comprobaron alta y cancelación sin recargar. También se verificaron la rotación del enlace, la edición y revocación de permisos, la recuperación de un bloqueo vencido, las firmas inválidas y la repetición de solicitudes. El comando local de recordatorios respondió con la cola vacía. Las pruebas con avisos pendientes se hicieron con un salón transitorio aislado. No hubo entregas externas.
+
+**Siguiente entrega local** — Fase 16. Ampliar la caja de demostración con productos, cantidades y validación completa de existencias y pagos.
 
 ## Antes de conectar el negocio
 
