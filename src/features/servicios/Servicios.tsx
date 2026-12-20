@@ -104,7 +104,7 @@ export function Servicios({
             {activos.length} {activos.length === 1 ? "activo" : "activos"} ·{" "}
             {filas.length - activos.length}{" "}
             {filas.length - activos.length === 1 ? "inactivo" : "inactivos"} ·{" "}
-            {piloto ? "Demo local" : "Catálogo privado"}
+            {piloto ? "Demo local" : "Catálogo del salón"}
           </p>
         </div>
         <div className="accionesServicios">

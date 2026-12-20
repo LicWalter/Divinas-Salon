@@ -90,7 +90,12 @@ export async function guardarServicio(
     if (!rows.length)
       return "El servicio cambió en otra sesión. Recarga la página antes de editar.";
   } catch (error) {
- if(error instanceof Error && (error.cause as {constraint_name?:string})?.constraint_name==="assigned_price")return "El anticipo supera la tarifa de una profesional. Revisa las tarifas en Equipo.";
+    if (
+      error instanceof Error &&
+      (error.cause as { constraint_name?: string })?.constraint_name ===
+        "assigned_price"
+    )
+      return "El anticipo supera la tarifa de una profesional. Revisa las tarifas en Equipo.";
     if (
       error instanceof Error &&
       (error.cause as { code?: string })?.code === "23505"

@@ -82,8 +82,18 @@ export function DatosSalon() {
     </>
   );
 }
-export function Invitar({lleno}:{lleno:boolean}) {
-  const [code, submit, pending] = useActionState(invitar, "");
+export function Invitar({
+  lleno,
+  pendientes,
+}: {
+  lleno: boolean;
+  pendientes: string[];
+}) {
+  const [result, submit, pending] = useActionState(invitar, {
+    id: "",
+    code: "",
+  });
+  const code = result && pendientes.includes(result.id) ? result.code : "";
   return (
     <article>
       <div className="max-w-full">
@@ -100,21 +110,32 @@ export function Invitar({lleno}:{lleno:boolean}) {
               <option value="manager">Recepción</option>
             </select>
           </label>
-          <button disabled={pending||lleno} className="primary">
+          <button disabled={pending || lleno} className="primary">
             Generar código
           </button>
         </form>
-        {lleno&&<p>Sin cupos disponibles. Desactiva una cuenta para invitar a otra persona.</p>}
-        {code==="error"?<p role="alert">No se pudo generar el código. Revisa los cupos del plan.</p>:code && (
-          <div role="status">
-            <p>
-              La persona debe crear una cuenta y elegir «Tengo un código de
-              equipo».
-            </p>
-            <code className="block select-all break-all bg-rose-50 p-3">
-              {code}
-            </code>
-          </div>
+        {lleno && (
+          <p>
+            Sin cupos disponibles. Desactiva una cuenta para invitar a otra
+            persona.
+          </p>
+        )}
+        {result === null ? (
+          <p role="alert">
+            No se pudo generar el código. Revisa los cupos del plan.
+          </p>
+        ) : (
+          code && (
+            <div role="status">
+              <p>
+                La persona debe crear una cuenta y elegir «Tengo un código de
+                equipo».
+              </p>
+              <code className="block select-all break-all bg-rose-50 p-3">
+                {code}
+              </code>
+            </div>
+          )
         )}
       </div>
     </article>

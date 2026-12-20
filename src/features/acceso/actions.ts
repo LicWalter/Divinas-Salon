@@ -1,5 +1,5 @@
 "use server";
-import {revalidatePath} from "next/cache";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readFileSync } from "node:fs";
 import { randomBytes, createHash } from "node:crypto";
@@ -95,15 +95,21 @@ export async function registrar(data: FormData) {
   }
   redirect("/agenda");
 }
-export async function invitar(_: string, data: FormData) {
+export async function invitar(
+  _: { id: string; code: string } | null,
+  data: FormData,
+) {
   const { user, business_id, slug } = await acceso(["owner"]);
   const role = data.get("role");
   if ((role !== "stylist" && role !== "manager") || slug === "divinas-salon")
-    return "";
+    return null;
   const code = randomBytes(16).toString("hex");
-  const [r] = await withTenant(user, business_id, (tx) =>
-    tx.execute(sql`select salon.issue_code(${role},${digest(code)}) ok`),
-  );
-  if(!r.ok)return "error";
- revalidatePath("/agenda"); return code;
+  const id = await withTenant(user, business_id, async (tx) => {
+    const [r] = await tx.execute<{ id: string | null }>(
+      sql`select salon.invite_member(${role},${digest(code)}) id`,
+    );
+    return r.id;
+  }).catch(() => null);
+  revalidatePath("/agenda");
+  return id ? { id, code } : null;
 }
