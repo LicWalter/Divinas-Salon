@@ -123,12 +123,18 @@ test("Registro, sesión, invitaciones y rutas por rol", async ({ page }) => {
   await expect(dialog).toContainText("$20.000");
   await page.keyboard.press("Escape");
   await row.getByRole("button", { name: /Editar/ }).click();
+  await expect(dialog.locator('[name="name"]')).toBeFocused();
   await fill("price", "95000");
+  await expect(dialog.locator('[name="price"]')).toHaveValue("95000");
+  await expect(dialog.locator('[name="name"]')).toHaveValue(
+    "Ritual de hidratación",
+  );
   await fill("deposit", "");
   await dialog.locator("[name=consult]").check();
   await dialog.locator("[name=removePhoto]").check();
   await dialog.getByRole("button", { name: "Guardar cambios" }).click();
-  await expect(row).toContainText("$95.000");
+  await expect(row.locator("h4")).toHaveText("Ritual de hidratación");
+  await expect(row.locator(".tarifaServicio b")).toHaveText("$95.000");
   await expect(row.locator("img")).toHaveCount(0);
   await row.getByRole("button", { name: /Desactivar/ }).click();
   await expect(row).toContainText("Inactivo");

@@ -172,6 +172,8 @@ Se reprodujeron en una copia limpia de Windows los 89 archivos con saltos CRLF y
 
 Se ensayaron pagos insuficientes, inventario simultáneo, ventas duplicadas, cierre concurrente, cambios de comisión, cruce de salón, dos solicitudes para la última reserva, traslado hacia un mes lleno y expiración de la prueba. El recorrido de navegador usa un salón temporal propio para probar el cierre sin modificar la caja del piloto.
 
+El recorrido local de las fases 16 a 18 pasó con 16 pruebas unitarias, 30 de PostgreSQL y 11 de navegador. También pasaron ESLint, TypeScript, Prettier y la compilación. Se revisaron las capturas a 360 y 1440 px. En la ejecución remota posterior, al editar un servicio se escribió el precio en el nombre por un cambio tardío de foco. El editor enfoca el nombre al montar el formulario y la prueba comprueba los dos campos por separado antes y después de guardar.
+
 **Siguiente entrega** — Fase 19. Validar condiciones, precios y pasarela para suscripciones del salón antes de probar cobros.
 
 ## Antes de conectar el negocio

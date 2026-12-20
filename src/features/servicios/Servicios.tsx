@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { useLayoutEffect, useRef, useState, useTransition } from "react";
 import {
   Clock3,
   Eye,
@@ -60,14 +60,17 @@ export function Servicios({
     setArchivo("");
     setActual(fila);
     setModo(tipo);
-    modal.current?.showModal();
-    modal.current?.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      modal.current
-        ?.querySelector<HTMLInputElement>('input[name="name"]')
-        ?.focus({ preventScroll: true }),
-    );
   }
+  // Enfocar al montar el formulario, antes de que pueda empezar a escribirse en otro campo.
+  useLayoutEffect(() => {
+    const element = modal.current;
+    if (!element || !modo) return;
+    if (!element.open) element.showModal();
+    element.scrollTo(0, 0);
+    element
+      .querySelector<HTMLInputElement>('input[name="name"]')
+      ?.focus({ preventScroll: true });
+  }, [modo, actual]);
   function enviar(op: Parameters<typeof guardarServicio>[0], form?: FormData) {
     fallo("");
     avisar("");
@@ -248,6 +251,7 @@ export function Servicios({
           if (procesando) e.preventDefault();
         }}
         onClose={() => {
+          if (modal.current?.open) return;
           setModo(null);
           fallo("");
         }}
