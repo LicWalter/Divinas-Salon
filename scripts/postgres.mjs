@@ -11,7 +11,6 @@ import { resolve } from "node:path";
 import postgres from "postgres";
 
 const root = resolve(".local");
-mkdirSync(root, { recursive: true });
 const bin = resolve("node_modules/@embedded-postgres/windows-x64/native/bin");
 const data = root + "/postgres";
 const run = (tool, args, check = true) => {
@@ -26,9 +25,12 @@ const run = (tool, args, check = true) => {
   return result.status;
 };
 if (process.argv[2] === "stop") {
-  run("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);
+  if (!existsSync(data + "/PG_VERSION")) process.exit(0);
+  if (run("pg_ctl", ["-D", data, "status"], false) !== 3)
+    run("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);
   process.exit();
 }
+mkdirSync(root, { recursive: true });
 if (!existsSync(root + "/jobs.key"))
   writeFileSync(root + "/jobs.key", randomBytes(32).toString("hex"), {
     flag: "wx",
