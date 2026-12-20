@@ -52,6 +52,9 @@ test.afterAll(async () => {
       const [biz] =
         await tx`select b.id from salon.businesses b join salon.members m on b.id=m.business_id where b.slug=${slug} and m.role='owner' and m.user_id in ${tx(ids)}`;
       if (biz) {
+        await tx`delete from salon.working_hours where business_id=${biz.id}`;
+        await tx`delete from salon.time_off where business_id=${biz.id}`;
+        await tx`delete from salon.member_services where business_id=${biz.id}`;
         await tx`delete from salon.services where business_id=${biz.id}`;
         await tx`delete from salon.access_codes where business_id=${biz.id}`;
         await tx`delete from salon.subscriptions where business_id=${biz.id}`;
@@ -138,10 +141,107 @@ test("Registro, sesión, invitaciones y rutas por rol", async ({ page }) => {
   await expect(row).toHaveCount(0);
   await page.getByRole("searchbox").clear();
   await expect(row).toBeVisible();
+  await page.getByText(/Página del salón · Privada/).click();
+  await page.locator("[name=location]").fill("Calle de prueba, Cali");
+  await page.locator("[name=intro]").fill("Estudio de prueba");
+  await page.locator("[name=published]").check();
+  await page.getByRole("button", { name: "Guardar ficha" }).click();
+  await expect(page.getByText("Ficha actualizada.")).toBeVisible();
+  const ficha = await page.context().newPage();
+  await ficha.goto("/" + slug);
+  await expect(ficha.locator("h1")).toHaveText("Taller " + run);
+  await expect(ficha.locator("body")).not.toContainText("Divinas");
+  await ficha.getByRole("searchbox").fill("hidratacion");
+  await expect(ficha.locator(".service")).toHaveCount(1);
+  await ficha.locator(".service").press("Enter");
+  await expect(ficha.locator(".cart")).toContainText("Consultar");
+  await ficha.close();
   await logout(page);
   for (const role of ["stylist", "manager"]) {
     await enter(page, "owner", false);
     await page.getByRole("link", { name: "Equipo", exact: true }).click();
+    if (role === "manager") {
+      const profile = page.locator(".integrante").first();
+      await expect(page.getByText("2 de 4 cuentas activas")).toBeVisible();
+      await profile.getByRole("button", { name: "Editar" }).click();
+      await dialog.getByLabel("Comisión base (%)").fill("37,50");
+      await dialog.getByRole("checkbox").check();
+      await dialog.getByLabel("Tarifa en COP").fill("100000");
+      await dialog.getByLabel("Comisión (%)", { exact: true }).fill("42,25");
+      await dialog.getByRole("button", { name: "Guardar cambios" }).click();
+      await expect(profile).toContainText("37,5 %");
+      await page.reload();
+      await profile.getByRole("button", { name: "Editar" }).click();
+      await expect(dialog.getByLabel("Tarifa en COP")).toHaveValue("100000");
+      await expect(
+        dialog.getByLabel("Comisión (%)", { exact: true }),
+      ).toHaveValue("42,25");
+      await page.keyboard.press("Escape");
+      const horario = profile.locator(".jornadas");
+      await horario.locator("summary").click();
+      await horario.getByRole("button", { name: "Editar Lunes" }).click();
+      const add = async () =>
+        dialog.getByRole("button", { name: "Añadir turno" }).click();
+      await add();
+      await dialog.getByRole("button", { name: "Almuerzo" }).click();
+      await add();
+      for (const [i, value] of [
+        "08:00",
+        "15:00",
+        "12:00",
+        "13:00",
+        "14:00",
+        "19:00",
+      ].entries())
+        await dialog.locator("input[type=time]").nth(i).fill(value);
+      await dialog.getByLabel("Martes").check();
+      const guardar = dialog.getByRole("button", { name: "Guardar jornada" });
+      await guardar.click();
+      await expect(dialog.getByRole("alert")).toContainText("superponerse");
+      await dialog.locator("input[type=time]").nth(4).fill("16:00");
+      await guardar.click();
+      await expect(dialog).toBeHidden();
+      await expect(horario.getByText("Almuerzo · 12:00 – 13:00")).toHaveCount(
+        2,
+      );
+      await horario.getByRole("button", { name: "Añadir ausencia" }).click();
+      const dia = new Date(Date.now() + 86400000 * 9)
+        .toISOString()
+        .slice(0, 10);
+      await dialog.getByLabel("Primer día").fill(dia);
+      await dialog.getByLabel("Último día").fill(dia);
+      await dialog.getByRole("button", { name: "Guardar ausencia" }).click();
+      await expect(horario.locator(".filaAusencia")).toContainText(
+        "Vacaciones",
+      );
+      await page.reload();
+      await horario.locator("summary").click();
+      await expect(horario.getByText("16:00 – 19:00")).toHaveCount(2);
+      await horario.locator(".filaAusencia").getByText("Eliminar").click();
+      await dialog.getByRole("button", { name: "Eliminar ausencia" }).click();
+      await expect(horario.getByText(/Sin ausencias/)).toBeVisible();
+      await horario.locator("summary").click();
+      for (const accion of ["Desactivar", "Reactivar"]) {
+        await profile
+          .getByRole("button", { name: accion, exact: true })
+          .click();
+        await dialog.getByRole("button", { name: accion + " cuenta" }).click();
+        await expect(dialog).toBeHidden();
+        await expect(
+          page.getByText(
+            (accion === "Desactivar" ? "1" : "2") + " de 4 cuentas activas",
+          ),
+        ).toBeVisible();
+      }
+    }
+    if (role === "stylist") {
+      await page.getByRole("button", { name: "Generar código" }).click();
+      await expect(page.locator("article code")).toBeVisible({
+        timeout: 10000,
+      });
+      await page.getByRole("button", { name: "Revocar código" }).click();
+      await expect(page.locator("article code")).toHaveCount(0);
+    }
     await page.locator("select[name=role]").selectOption(role);
     await page.getByRole("button", { name: "Generar código" }).click();
     const code = await page

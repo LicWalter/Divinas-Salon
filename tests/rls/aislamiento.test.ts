@@ -3,8 +3,9 @@ import { readFileSync } from "node:fs";
 import { randomUUID, randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
-import { piloto, withTenant, withPublic } from "@/server/db";
+import { withTenant, withPublic } from "@/server/db";
 import { avanzar, fecha } from "@/lib/fechas";
+const otroSalon = "10000000-0000-4000-8000-000000000002";
 const id = randomUUID(),
   slug = "prueba-" + id,
   user = randomUUID(),
@@ -18,19 +19,25 @@ const admin = postgres({
   password: JSON.parse(readFileSync(".local/secrets.json", "utf8")).admin,
   connect_timeout: 5,
 });
-const otherOrigin=randomUUID();
+const otherOrigin = randomUUID();
 const when = avanzar(fecha(), 5) + "T09:00:00-05:00";
-const items = JSON.stringify([
+let items = JSON.stringify([
   { id: "corte", member: person },
   { id: "gel", member: person },
 ]);
 const token = () => randomBytes(32).toString("hex");
-const book = (hash: string, key: string, time = when, selection = items,origin=id) =>
+const book = (
+  hash: string,
+  key: string,
+  time = when,
+  selection = items,
+  origin = id,
+) =>
   withPublic(
     async (tx) =>
       (
         await tx.execute<{ id: string }>(
-          sql`select salon.book(${slug},${selection},${time},'Prueba','+573000000000',true,${key},${hash},${origin}) id`,
+          sql`select salon.book(${slug},${selection},${time},'Prueba','+573000000000',true,${key},${hash},${origin},true,null) id`,
         )
       )[0].id,
   );
@@ -86,12 +93,12 @@ test("RLS forzada y rol sin acceso directo", async () => {
     ),
   ).toEqual([{ id }]);
   expect(
-    await withTenant(user, piloto, (tx) =>
+    await withTenant(user, otroSalon, (tx) =>
       tx.execute(sql`select id from salon.businesses`),
     ),
   ).toHaveLength(0);
   expect(
-    await withTenant(piloto, piloto, (tx) =>
+    await withTenant(otroSalon, otroSalon, (tx) =>
       tx.execute(
         sql`update salon.services set price_cop=1 where business_id=${id} returning id`,
       ),
@@ -122,8 +129,12 @@ test("No se admite consulta manual ni último tramo ocupado", async () => {
   ).toHaveLength(0);
 });
 test("Bloquear una hora impide ocupar el segundo tramo, sin dejar reservas parciales", async () => {
-  const start = when.replace("09:00", "10:00");
-  const end = when.replace("09:00", "11:00");
+  const leave = {
+    kind: "absence",
+    allDay: false,
+    start: when.slice(0, 10) + "T10:00",
+    end: when.slice(0, 10) + "T11:00",
+  };
   const block = (actor: string) =>
     withTenant(
       actor,
@@ -131,12 +142,12 @@ test("Bloquear una hora impide ocupar el segundo tramo, sin dejar reservas parci
       async (tx) =>
         (
           await tx.execute(
-            sql`select salon.block_time(${id},${person},${start},${end}) ok`,
+            sql`select salon.save_leave(${id},${person},1,${JSON.stringify(leave)}) result`,
           )
-        )[0].ok,
+        )[0].result,
     );
-  expect(await block(staff)).toBe(false);
-  expect(await block(user)).toBe(true);
+  expect(await block(staff)).not.toBe("ok");
+  expect(await block(user)).toBe("ok");
   expect(await book(token(), randomUUID())).toBe(
     "00000000-0000-0000-0000-000000000000",
   );
@@ -144,7 +155,9 @@ test("Bloquear una hora impide ocupar el segundo tramo, sin dejar reservas parci
     await admin`select id from salon.appointments where business_id=${id}`,
   ).toHaveLength(0);
   await withTenant(user, id, (tx) =>
-    tx.execute(sql`delete from salon.time_off where business_id=${id}`),
+    tx.execute(
+      sql`select salon.save_leave(${id},${person},2,jsonb_build_object('id',id,'remove',true)) from salon.time_off where member_id=${person}`,
+    ),
   );
 });
 test("Dos conexiones, una cita, reintento, cambio y cancelación", async () => {
@@ -165,7 +178,7 @@ test("Dos conexiones, una cita, reintento, cambio y cancelación", async () => {
     (
       await withTenant(user, id, (tx) =>
         tx.execute(
-          sql`select salon.schedule(${id},${person},${dow},'11:00','18:00') ok`,
+          sql`select salon.set_hours(${id},${person},3,${JSON.stringify([dow])},'[{"opens":"11:00","closes":"18:00","breaks":[]}]')='ok' ok`,
         ),
       )
     )[0].ok,
@@ -195,10 +208,14 @@ test("Dos conexiones, una cita, reintento, cambio y cancelación", async () => {
 });
 test("Cobro único y comisión congelada al reservar", async () => {
   const a = await book(token(), randomUUID());
-  await withTenant(user, id, (tx) =>
+  const [update] = await withTenant(user, id, (tx) =>
     tx.execute(
-      sql`update salon.members set commission_default_bps=3000 where id=${person}`,
+      sql`select salon.save_member(${id},${person},1,'Test',3000,'[{"id":"corte"},{"id":"gel"},{"id":"peinado"}]') result`,
     ),
+  );
+  expect(update.result).toBe("ok");
+  items = JSON.stringify(
+    ["corte", "gel"].map((id) => ({ id, member: person, revision: 2 })),
   );
   const pay = (actor: string, action: string) =>
     withTenant(
@@ -270,7 +287,7 @@ test("Catálogo por salón, consulta, desactivación e historial", async () => {
       ),
     );
   await expect(crear(staff, id)).rejects.toThrow();
-  await expect(crear(piloto, piloto)).rejects.toThrow();
+  await expect(crear(otroSalon, otroSalon)).rejects.toThrow();
   expect(await crear(user, id)).toEqual([{ revision: 1 }]);
   const catalog = () =>
     withPublic(
@@ -300,10 +317,10 @@ test("Catálogo por salón, consulta, desactivación e historial", async () => {
   const cambiar = () =>
     withTenant(user, id, (tx) =>
       tx.execute(
-        sql`update salon.services set name='Otro corte', price_cop=99999,is_active=false where id='corte' and revision=1 returning revision`,
+        sql`update salon.services set name='Otro corte', price_cop=99999,is_active=false where id='corte' and revision=2 returning revision`,
       ),
     );
-  expect(await cambiar()).toEqual([{ revision: 2 }]);
+  expect(await cambiar()).toEqual([{ revision: 3 }]);
   expect(await cambiar()).toHaveLength(0);
   expect((await catalog()).some((s) => s.id === "corte")).toBe(false);
   expect(
@@ -311,7 +328,7 @@ test("Catálogo por salón, consulta, desactivación e historial", async () => {
       token(),
       randomUUID(),
       when.replace("09:00", "17:00"),
-      JSON.stringify([{ id: "corte", member: person, revision: 2 }]),
+      JSON.stringify([{ id: "corte", member: person, revision: 3 }]),
     ),
   ).toBe("00000000-0000-0000-0000-000000000000");
   expect(
@@ -323,27 +340,108 @@ test("Catálogo por salón, consulta, desactivación e historial", async () => {
   ).toEqual([{ service_name: "Corte", price_cop: 35000 }]);
 });
 
-test("La tarifa por profesional y su comisión se congelan al reservar",async()=>{
- const editar=(actor:string,rev:number,items:unknown[])=>withTenant(actor,id,async tx=>(await tx.execute(sql`select salon.save_member(${id},${person},${rev},'Profesional',3500,${JSON.stringify(items)}::jsonb) result`))[0].result);
- const gel=[{id:"gel",price:72000,commission:4250}];
- expect(await editar(staff,1,gel)).not.toBe("ok");
- expect(await editar(piloto,1,gel)).not.toBe("ok");
- expect(await editar(user,1,[...gel,{id:"ajeno"}])).not.toBe("ok");
- expect(await editar(user,1,gel)).toBe("ok");
- expect(await editar(user,1,[])).not.toBe("ok");
- const [row]=await withPublic(tx=>tx.execute<{catalog:{services:{id:string;price:number;revision:number}[]}}>(sql`select salon.catalog(${slug}) catalog`));
- const svc=row.catalog.services.find(s=>s.id==="gel")!;
- expect(svc.price).toBe(72000);
- expect(JSON.stringify(row.catalog)).not.toContain("commission");
- const selection=JSON.stringify([{id:"gel",member:null,revision:svc.revision}]);
- const time=when.replace("09:00","18:00");
- const [slot]=await withPublic(tx=>tx.execute(sql`select * from salon.slot_options(${slug},${selection},${when.slice(0,10)}) where slot=${time}`));
- expect(slot.assigned).toEqual([person]);
- const visit=await book(token(),randomUUID(),time,selection,otherOrigin);
- expect(visit).not.toBe("00000000-0000-0000-0000-000000000000");
- expect((await withTenant(user,id,tx=>tx.execute(sql`select salon.set_member_active(${id},${person},false,2) result`)))[0].result).toBe("appointments");
- expect(await editar(user,2,[])).toBe("ok");
- expect(await book(token(),randomUUID(),when.replace("09:00","19:00"),selection,otherOrigin)).toBe("00000000-0000-0000-0000-000000000000");
- for(const action of ["completed","cash"])expect((await withTenant(user,id,tx=>tx.execute(sql`select salon.close_visit(${id},${visit},${action}) ok`)))[0].ok).toBe(true);
- expect(await withTenant(staff,id,tx=>tx.execute(sql`select unit_price_cop,commission_bps_snapshot from salon.sale_lines where unit_price_cop=72000`))).toEqual([{unit_price_cop:72000,commission_bps_snapshot:4250}]);
+test("La tarifa por profesional y su comisión se congelan al reservar", async () => {
+  const editar = (actor: string, rev: number, items: unknown[]) =>
+    withTenant(
+      actor,
+      id,
+      async (tx) =>
+        (
+          await tx.execute(
+            sql`select salon.save_member(${id},${person},${rev},'Profesional',3500,${JSON.stringify(items)}::jsonb) result`,
+          )
+        )[0].result,
+    );
+  await expect(
+    withTenant(user, id, (tx) =>
+      tx.execute(
+        sql`update salon.members set display_name='Cambio' where id=${person}`,
+      ),
+    ),
+  ).rejects.toThrow();
+  const gel = [{ id: "gel", price: 72000, commission: 4250 }];
+  expect(await editar(staff, 2, gel)).not.toBe("ok");
+  expect(await editar(otroSalon, 2, gel)).not.toBe("ok");
+  expect(await editar(user, 2, [...gel, { id: "ajeno" }])).not.toBe("ok");
+  expect(await editar(user, 2, gel)).toBe("ok");
+  expect(await editar(user, 2, [])).not.toBe("ok");
+  const [row] = await withPublic((tx) =>
+    tx.execute<{
+      catalog: { services: { id: string; price: number; revision: number }[] };
+    }>(sql`select salon.catalog(${slug}) catalog`),
+  );
+  const svc = row.catalog.services.find((s) => s.id === "gel")!;
+  expect(svc.price).toBe(72000);
+  expect(JSON.stringify(row.catalog)).not.toContain("commission");
+  const selection = JSON.stringify([
+    { id: "gel", member: null, revision: svc.revision },
+  ]);
+  const time = when.replace("09:00", "18:00");
+  const [slot] = await withPublic((tx) =>
+    tx.execute(
+      sql`select * from salon.slot_options(${slug},${selection},${when.slice(0, 10)}) where slot=${time}`,
+    ),
+  );
+  expect(slot.assigned).toEqual([person]);
+  const visit = await book(token(), randomUUID(), time, selection, otherOrigin);
+  expect(visit).not.toBe("00000000-0000-0000-0000-000000000000");
+  expect(
+    (
+      await withTenant(user, id, (tx) =>
+        tx.execute(
+          sql`select salon.set_member_active(${id},${person},false,3) result`,
+        ),
+      )
+    )[0].result,
+  ).toBe("appointments");
+  expect(await editar(user, 3, [])).toBe("ok");
+  expect(
+    await book(
+      token(),
+      randomUUID(),
+      when.replace("09:00", "19:00"),
+      selection,
+      otherOrigin,
+    ),
+  ).toBe("00000000-0000-0000-0000-000000000000");
+  for (const action of ["completed", "cash"])
+    expect(
+      (
+        await withTenant(user, id, (tx) =>
+          tx.execute(
+            sql`select salon.close_visit(${id},${visit},${action}) ok`,
+          ),
+        )
+      )[0].ok,
+    ).toBe(true);
+  expect(
+    await withTenant(staff, id, (tx) =>
+      tx.execute(
+        sql`select unit_price_cop,commission_bps_snapshot from salon.sale_lines where unit_price_cop=72000`,
+      ),
+    ),
+  ).toEqual([{ unit_price_cop: 72000, commission_bps_snapshot: 4250 }]);
+});
+
+test("Una segunda profesional solo ve sus propios tramos, asignaciones y ventas", async () => {
+  const otra = randomUUID();
+  await admin`insert into salon.members(business_id,user_id,display_name,role) values(${id},${otra},'Segunda','stylist')`;
+  const propias = async (actor: string) =>
+    withTenant(actor, id, async (tx) => {
+      const [fila] =
+        await tx.execute(sql`select (select count(*)::int from salon.my_schedule()) citas,
+ (select count(*)::int from salon.sale_lines) ventas,
+ (select count(*)::int from salon.member_services) asignaciones,
+ (select count(*)::int from salon.members) miembros`);
+      return fila;
+    });
+  const publicadas = await propias(staff);
+  expect(Number(publicadas.citas)).toBeGreaterThan(0);
+  expect(Number(publicadas.ventas)).toBeGreaterThan(0);
+  expect(await propias(otra)).toEqual({
+    citas: 0,
+    ventas: 0,
+    asignaciones: 0,
+    miembros: 1,
+  });
 });

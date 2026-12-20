@@ -47,7 +47,9 @@ test("Reserva y cancelación", async ({ page }) => {
   await page.locator("dialog select").last().selectOption({ label: "Diana" });
   await page.locator(".slots button").first().click({ timeout: 10000 });
   await page.locator("dialog .primary").click();
-  await page.getByRole("checkbox").check();
+  await expect(page.getByRole("dialog")).toContainText("Laura · $40.000");
+  await expect(page.getByRole("dialog")).toContainText("Diana · $100.000");
+  await page.getByRole("checkbox", { name: /Acepto guardar/ }).check();
   await page.getByText("Confirmar cita de prueba").click();
   await expect(page.getByText("Cita de prueba creada")).toBeVisible();
   await page.getByText("Cancelar cita", { exact: true }).click();
@@ -85,8 +87,67 @@ test("Panel, jornada y caja a 360 px", async ({ page }) => {
       }
     }
     if (tab === "Equipo") {
-      await page.locator("summary").first().click();
-      await expect(page.getByText("Guardar jornada").first()).toBeVisible();
+      for (const width of [1440, 360]) {
+        await page.setViewportSize({
+          width,
+          height: width === 360 ? 800 : 940,
+        });
+        await expect(page.getByText("4 de 4 cuentas activas")).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.screenshot({
+          path: ".local/equipo-" + width + ".png",
+          caret: "initial",
+        });
+        await page
+          .locator(".integrante")
+          .first()
+          .getByRole("button", { name: "Editar" })
+          .click();
+        const modal = page.getByRole("dialog");
+        await expect(modal).toBeVisible();
+        expect(
+          await modal.evaluate((d) => d.scrollWidth <= d.clientWidth),
+        ).toBe(true);
+        await page.screenshot({
+          path: ".local/tarifas-" + width + ".png",
+          caret: "initial",
+        });
+        await page.keyboard.press("Escape");
+        const horario = page.locator(".jornadas").first();
+        await horario.locator("summary").click();
+        await horario
+          .locator("summary")
+          .evaluate((el) =>
+            el.scrollIntoView({ behavior: "instant", block: "start" }),
+          );
+        await page.screenshot({
+          path: ".local/jornadas-" + width + ".png",
+          caret: "initial",
+        });
+        await horario.getByRole("button", { name: "Editar Lunes" }).click();
+        await modal
+          .getByRole("button", { name: "Almuerzo", exact: true })
+          .click();
+        await modal.locator(".pausaTrabajo input").first().fill("12:00");
+        await modal.locator(".pausaTrabajo input").last().fill("13:00");
+        await expect(modal.getByText("Guardar jornada")).toBeVisible();
+        expect(
+          await modal.evaluate((d) => d.scrollWidth <= d.clientWidth),
+        ).toBe(true);
+        await page.screenshot({
+          path: ".local/turnos-" + width + ".png",
+          caret: "initial",
+        });
+        await page.keyboard.press("Escape");
+        await horario.getByRole("button", { name: "Añadir ausencia" }).click();
+        await expect(modal.getByLabel("Último día")).toBeVisible();
+        await page.screenshot({
+          path: ".local/vacaciones-" + width + ".png",
+          caret: "initial",
+        });
+        await page.keyboard.press("Escape");
+        await horario.locator("summary").click();
+      }
     }
     if (tab === "Caja")
       await expect(page.getByText("Comisiones", { exact: true })).toBeVisible();
