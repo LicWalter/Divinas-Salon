@@ -4,8 +4,13 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $work = Join-Path $root '.local/auth-build'
 New-Item -ItemType Directory -Force -Path $work | Out-Null
 function Get-VerifiedSource([string]$Uri, [string]$File, [string]$Checksum) {
-  if (!(Test-Path -LiteralPath $File)) { Invoke-WebRequest $Uri -OutFile $File }
-  if ((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Checksum) { throw "Checksum inválido de $File" }
+  if (!(Test-Path -LiteralPath $File)) { Invoke-WebRequest -UseBasicParsing $Uri -OutFile $File }
+  $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $File).Path)
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try {
+    $actual = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '')
+    if ($actual -ne $Checksum) { throw "Checksum incorrecto de $File" }
+  } finally { $sha.Dispose(); $stream.Dispose() }
 }
 Push-Location $work
 try {
