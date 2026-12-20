@@ -1,6 +1,8 @@
 "use client";
 import { useState, useEffect } from "react";
 import { CheckCircle2, ArrowRight } from "lucide-react";
+import Script from "next/script";
+import { Enlace } from "./Enlace";
 import Link from "next/link";
 import { avanzar, dia, hora, fecha } from "@/lib/fechas";
 import { pesos, tiempo } from "@/lib/dinero";
@@ -24,6 +26,9 @@ async function send(payload: object, signal?: AbortSignal) {
   return res.json();
 }
 type Props = {
+  initialDay?: string;
+  slug: string;
+  manual?: boolean;
   onBooked: () => void;
   numero: string;
   selected: Servicio[];
@@ -34,6 +39,9 @@ type Props = {
 };
 export function Reserva({
   onBooked,
+  slug,
+  manual = false,
+  initialDay,
   numero,
   selected,
   team,
@@ -43,11 +51,14 @@ export function Reserva({
 }: Props) {
   const [step, setStep] = useState(0),
     [choices, setChoices] = useState<Record<string, string>>({}),
-    [day, setDay] = useState(avanzar(today, 1)),
+    [day, setDay] = useState(initialDay ?? avanzar(today, 1)),
     [time, setTime] = useState("");
-  const [times, setTimes] = useState<{time:string;assigned:string[]}[] | null>(null),
+  const [times, setTimes] = useState<
+      { time: string; assigned: string[] }[] | null
+    >(null),
     [message, setMessage] = useState(""),
     [pending, setPending] = useState(false);
+  const [reminders, optIn] = useState(false);
   const [keys] = useState(() => ({
     key: crypto.randomUUID(),
     token: crypto.randomUUID(),
@@ -65,18 +76,27 @@ export function Reserva({
     revision: s.revision,
     member: choices[s.id] || null,
   }));
-  const option=times?.find(t=>t.time===time);
-  const confirmados=items.map((item,index)=>({...item,member:option?.assigned[index]??item.member}));
-  const profesionales=confirmados.map(i=>team.find(m=>m.id===i.member));
-  const precios=selected.map((s,i)=>profesionales[i]?.rates[s.id]??s.price);
-  const total=precios.reduce((sum,value)=>sum+value,0);
-  const variable=selected.some((s,i)=>!profesionales[i]&&(s.maximum??s.price)>s.price);
+  const option = times?.find((t) => t.time === time);
+  const confirmados = items.map((item, index) => ({
+    ...item,
+    member: option?.assigned[index] ?? item.member,
+  }));
+  const profesionales = confirmados.map((i) =>
+    team.find((m) => m.id === i.member),
+  );
+  const precios = selected.map(
+    (s, i) => profesionales[i]?.rates[s.id] ?? s.price,
+  );
+  const total = precios.reduce((sum, value) => sum + value, 0);
+  const variable = selected.some(
+    (s, i) => !profesionales[i] && (s.maximum ?? s.price) > s.price,
+  );
   const request = JSON.stringify(items);
   useEffect(() => {
     if (step !== 0) return;
     const controller = new AbortController();
     send(
-      { action: "slots", day, items: JSON.parse(request) },
+      { slug, manual, action: "slots", day, items: JSON.parse(request) },
       controller.signal,
     )
       .then((data) => {
@@ -91,7 +111,7 @@ export function Reserva({
         }
       });
     return () => controller.abort();
-  }, [day, request, step]);
+  }, [day, request, step, slug, manual]);
   function reset() {
     setTimes(null);
     setTime("");
@@ -102,7 +122,7 @@ export function Reserva({
     setPending(true);
     setMessage("");
     try {
-      await send(body);
+      await send({ ...body, slug, manual });
       if (next === 2) onBooked();
       setStep(next);
       return true;
@@ -165,7 +185,10 @@ export function Reserva({
                   .filter((m) => m.services.includes(s.id))
                   .map((m) => (
                     <option value={m.id} key={m.id}>
-                      {m.name}{(s.maximum??s.price)>s.price?" · "+pesos(m.rates[s.id]):""}
+                      {m.name}
+                      {(s.maximum ?? s.price) > s.price
+                        ? " · " + pesos(m.rates[s.id])
+                        : ""}
                     </option>
                   ))}
               </select>
@@ -190,7 +213,7 @@ export function Reserva({
             {times === null
               ? "Buscando horarios…"
               : times.length
-                ? times.map(({time:t}) => (
+                ? times.map(({ time: t }) => (
                     <button
                       key={t}
                       aria-pressed={t === time}
@@ -206,23 +229,37 @@ export function Reserva({
             disabled={!time}
             onClick={() => setStep(1)}
           >
-            Continuar · {variable?"desde ":""}{pesos(total)} <ArrowRight size={17} />
+            Continuar · {variable ? "desde " : ""}
+            {pesos(total)} <ArrowRight size={17} />
           </button>
         </>
       ) : step === 1 ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            submit({ name, phone, items:confirmados, time, ...keys, consent: true }, 2);
+            const form = new FormData(e.currentTarget);
+            submit(
+              {
+                name,
+                phone,
+                items: confirmados,
+                time,
+                ...keys,
+                consent: true,
+                reminders,
+                email: form.get("email") || undefined,
+                challenge: form.get("cf-turnstile-response") || undefined,
+              },
+              2,
+            );
           }}
         >
           <p>
             {dia(day)} · {hora(time)} · {pesos(total)}
           </p>
-          {selected.map((s,i) => (
+          {selected.map((s, i) => (
             <p key={s.id}>
-              {s.name} ·{" "}
-              {profesionales[i]?.name} · {pesos(precios[i])}
+              {s.name} · {profesionales[i]?.name} · {pesos(precios[i])}
             </p>
           ))}
           <strong>
@@ -250,9 +287,37 @@ export function Reserva({
           </label>
           <label className="consent">
             <input type="checkbox" required />
-            Acepto guardar estos datos de prueba en la agenda local y simular
-            los recordatorios.
+            Acepto guardar estos datos de prueba para agendar la cita.
           </label>
+          <label className="consent">
+            <input
+              type="checkbox"
+              checked={reminders}
+              onChange={(e) => optIn(e.target.checked)}
+            />
+            Autorizo la confirmación y los recordatorios simulados.
+          </label>
+          {reminders && (
+            <label>
+              Correo de respaldo opcional
+              <input
+                type="email"
+                name="email"
+                placeholder="prueba@example.test"
+                maxLength={254}
+              />
+            </label>
+          )}
+          {!manual && process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && (
+            <>
+              <Script src="https://challenges.cloudflare.com/turnstile/v0/api.js" />
+              <div
+                className="cf-turnstile"
+                data-action="booking"
+                data-sitekey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+              />
+            </>
+          )}
           <button disabled={pending} className="primary">
             Confirmar cita de prueba
           </button>
@@ -310,7 +375,11 @@ export function Reserva({
             Esta simulación solo afecta la agenda local. No se han enviado datos
             al salón.
           </p>
-          <Link className="primary" href="/agenda">
+          {step !== 3 && <Enlace slug={slug} token={keys.token} />}
+          <Link
+            className="primary"
+            href={"/agenda?day=" + fecha(new Date(time))}
+          >
             Ver en la agenda
           </Link>
           {numero && (

@@ -6,9 +6,15 @@ export type Servicio = (typeof catalog)[number] & {
   description?: string;
   deposit?: number | null;
   photo?: string | null;
-  revision?: number;maximum?:number;
+  revision?: number;
+  maximum?: number;
 };
-export type Persona = { name: string; id: string; services: string[];rates:Record<string,number> };
+export type Persona = {
+  name: string;
+  id: string;
+  services: string[];
+  rates: Record<string, number>;
+};
 export type Catalogo = { services: Servicio[]; team: Persona[] };
 export const seleccion = z
   .array(
@@ -32,12 +38,17 @@ export const nuevaCita = z.strictObject({
   name: z.string().trim().min(2).max(70),
   phone: telefono,
   consent: z.literal(true),
+  reminders: z.boolean().default(false),
+  email: z.email().max(254).optional(),
+  challenge: z.string().max(2048).optional(),
   key: z.uuid(),
   token: z.uuid(),
 });
-export function mensaje(servicios: Servicio[]) {
+export function mensaje(servicios: Servicio[], salon = "Divinas Salon") {
   return (
-    "Hola, Divinas Salon. Quisiera consultar disponibilidad y precio para " +
+    "Hola, " +
+    salon +
+    ". Quisiera consultar disponibilidad y precio para " +
     servicios.map((s) => s.name).join(", ") +
     ". ¿Qué horarios tienen y se requiere algún anticipo?"
   );

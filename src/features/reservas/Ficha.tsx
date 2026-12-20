@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { Foto } from "@/features/servicios/Foto";
+import { dias, orden } from "@/features/jornadas/modelo";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -36,9 +37,9 @@ import { pesos, tiempo } from "@/lib/dinero";
 import { Reserva } from "./Reserva";
 
 const ficha = "https://agendapro.com/site/co/divinas/369492";
-const mapa =
+const mapaPiloto =
   "https://www.google.com/maps/search/?api=1&query=Divinas+Salon+Carrera+90+42-82+Cali+Colombia";
-const fotos = [
+const originales = [
   ["salon", "Interior del salón en Valle del Lili"],
   ["pestanas", "Tratamiento de pestañas"],
   ["labios", "Cuidado de labios"],
@@ -86,7 +87,29 @@ export function Ficha({
   sinConexion,
   today,
   numero,
-}: Catalogo & { today: string; numero: string; sinConexion: boolean }) {
+  negocio,
+}: Catalogo & {
+  negocio?: {
+    slug: string;
+    name: string;
+    intro: string;
+    address: string;
+    hours: Record<string, string>;
+  };
+  today: string;
+  numero: string;
+  sinConexion: boolean;
+}) {
+  const fotos = negocio
+    ? services
+        .filter((s) => s.photo)
+        .slice(0, 5)
+        .map((s) => ["data:image/webp;base64," + s.photo, s.name])
+    : originales;
+  const mapa = negocio
+    ? "https://www.google.com/maps/search/?api=1&query=" +
+      encodeURIComponent(negocio.address)
+    : mapaPiloto;
   const [photo, setPhoto] = useState(0),
     [menu, setMenu] = useState(false),
     [active, setActive] = useState("inicio");
@@ -101,14 +124,16 @@ export function Ficha({
     (name) => [name, iconos.find(([c]) => name === c)?.[1] ?? Flower2] as const,
   );
   const filtered = catalogoFiltrado(services, category, query);
-  const variable=(s:Servicio)=>(s.maximum??s.price)>s.price;
+  const variable = (s: Servicio) => (s.maximum ?? s.price) > s.price;
   const total = selected.reduce((a, b) => a + b.price, 0),
     mins = selected.reduce((a, b) => a + b.duration, 0);
   const text =
     "[Prueba de SalonYa] " +
     (selected.length
-      ? mensaje(selected)
-      : "Hola, Divinas Salon. Quisiera consultar los horarios y servicios disponibles.");
+      ? mensaje(selected, negocio?.name)
+      : "Hola, " +
+        (negocio?.name ?? "Divinas Salon") +
+        ". Quisiera consultar los horarios y servicios disponibles.");
   const manual = selected.some((s) => s.consult);
   function show(v: typeof view) {
     setView(v);
@@ -125,13 +150,13 @@ export function Ficha({
     <div className="arrows">
       <button
         aria-label="Foto anterior"
-        onClick={() => setPhoto((photo + 4) % 5)}
+        onClick={() => setPhoto((photo + fotos.length - 1) % fotos.length)}
       >
         <ChevronLeft />
       </button>
       <button
         aria-label="Foto siguiente"
-        onClick={() => setPhoto((photo + 1) % 5)}
+        onClick={() => setPhoto((photo + 1) % fotos.length)}
       >
         <ChevronRight />
       </button>
@@ -141,10 +166,17 @@ export function Ficha({
     <div id="inicio">
       <header>
         <div className="wrap bar">
-          <Logo />
+          {negocio ? (
+            <Link className="brand" href="#inicio">
+              SalonYa
+            </Link>
+          ) : (
+            <Logo />
+          )}
           <nav className={menu ? "open" : ""}>
             {["Inicio", "Servicios", "Galería", "Ubicación"].map((n, i) => {
               const id = ["inicio", "servicios", "galeria", "ubicacion"][i];
+              if (id === "galeria" && !fotos.length) return null;
               return (
                 <a
                   key={id}
@@ -189,85 +221,117 @@ export function Ficha({
         </div>
       </header>
       <main>
-        <section className="hero">
-          <div className="stage">
-            <Image
-              src={"/divinas/" + fotos[photo][0] + ".webp"}
-              alt={fotos[photo][1]}
-              fill
-              priority
-            />
-          </div>
-          <div className="wrap heroInner">
-            <div className="intro">
-              <div className="eyebrow">
-                <span />
-                Salón de belleza
-              </div>
-              <h1>
-                Divinas <em>Salon</em>
-                <svg aria-hidden viewBox="0 0 50 56">
-                  <path d="M19 2Q20 25 36 27Q20 28 19 52Q18 28 2 27Q18 25 19 2ZM39 0Q40 11 49 12Q40 13 39 25Q38 13 29 12Q38 11 39 0Z" />
-                </svg>
-              </h1>
-              <a
-                href={ficha}
-                target="_blank"
-                rel="noreferrer"
-                className="reviews"
-              >
-                <span>
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Star
-                      key={i}
-                      size={17}
-                      fill="currentColor"
-                      strokeWidth={1.2}
-                    />
-                  ))}
-                </span>
-                <b>4.9</b>
-                <u>48 reseñas</u>
-              </a>
-              <p className="location">
-                <MapPin size={19} />
-                Carrera 90 #42-82, Valle del Lili, Cali
-              </p>
-              <div className="heroLinks">
+        {negocio ? (
+          <section className="portadaSalon">
+            <div className="wrap">
+              <div>
+                <span className="eyebrow">Reservas de prueba · SalonYa</span>
+                <h1>{negocio.name}</h1>
+                <p>{negocio.intro}</p>
                 <a
-                  className="primary"
-                  href="#servicios"
-                  onClick={() => setActive("servicios")}
-                >
-                  Ver servicios <ArrowDown size={18} />
-                </a>
-                <a
-                  className="textLink"
+                  href={mapa}
                   target="_blank"
                   rel="noreferrer"
-                  href={mapa}
+                  className="location"
                 >
-                  Cómo llegar <ArrowUpRight size={17} />
+                  <MapPin size={18} />
+                  {negocio.address}
+                </a>
+                <a href="#servicios" className="primary">
+                  Ver servicios <ArrowDown size={18} />
                 </a>
               </div>
+              {fotos.length > 0 && (
+                <Image
+                  width={288}
+                  height={288}
+                  src={fotos[0][0]}
+                  alt={fotos[0][1]}
+                />
+              )}
             </div>
-            <div className="slides">
-              <div className="dots">
-                {fotos.map(([n], i) => (
-                  <button
-                    key={n}
-                    onClick={() => setPhoto(i)}
-                    aria-label={"Foto " + (i + 1)}
-                    aria-pressed={photo === i}
+          </section>
+        ) : (
+          <section className="hero">
+            <div className="stage">
+              <Image
+                src={"/divinas/" + fotos[photo][0] + ".webp"}
+                alt={fotos[photo][1]}
+                fill
+                priority
+              />
+            </div>
+            <div className="wrap heroInner">
+              <div className="intro">
+                <div className="eyebrow">
+                  <span />
+                  Salón de belleza
+                </div>
+                <h1>
+                  Divinas <em>Salon</em>
+                  <svg aria-hidden viewBox="0 0 50 56">
+                    <path d="M19 2Q20 25 36 27Q20 28 19 52Q18 28 2 27Q18 25 19 2ZM39 0Q40 11 49 12Q40 13 39 25Q38 13 29 12Q38 11 39 0Z" />
+                  </svg>
+                </h1>
+                <a
+                  href={ficha}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="reviews"
+                >
+                  <span>
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Star
+                        key={i}
+                        size={17}
+                        fill="currentColor"
+                        strokeWidth={1.2}
+                      />
+                    ))}
+                  </span>
+                  <b>4.9</b>
+                  <u>48 reseñas</u>
+                </a>
+                <p className="location">
+                  <MapPin size={19} />
+                  Carrera 90 #42-82, Valle del Lili, Cali
+                </p>
+                <div className="heroLinks">
+                  <a
+                    className="primary"
+                    href="#servicios"
+                    onClick={() => setActive("servicios")}
                   >
-                    <i />
-                  </button>
-                ))}
+                    Ver servicios <ArrowDown size={18} />
+                  </a>
+                  <a
+                    className="textLink"
+                    target="_blank"
+                    rel="noreferrer"
+                    href={mapa}
+                  >
+                    Cómo llegar <ArrowUpRight size={17} />
+                  </a>
+                </div>
               </div>
-              {arrows}
+              <div className="slides">
+                <div className="dots">
+                  {fotos.map(([n], i) => (
+                    <button
+                      key={n}
+                      onClick={() => setPhoto(i)}
+                      aria-label={"Foto " + (i + 1)}
+                      aria-pressed={photo === i}
+                    >
+                      <i />
+                    </button>
+                  ))}
+                </div>
+                {arrows}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
         <section id="servicios" className="wrap services">
           <div className="heading">
             <h2>Nuestros servicios</h2>
@@ -311,7 +375,7 @@ export function Ficha({
                   disabled={sinConexion || (!checked && selected.length >= 10)}
                   onClick={() => toggle(s)}
                 >
-                  <Foto id={s.id} foto={s.photo} piloto />
+                  <Foto id={s.id} foto={s.photo} piloto={!negocio} />
                   <span className="serviceBody">
                     <strong>{s.name}</strong>
                     {s.description && <small>{s.description}</small>}
@@ -319,7 +383,10 @@ export function Ficha({
                       <Clock3 size={15} />
                       {tiempo(s.duration)}
                     </small>
-                    <b>{variable(s)?"Desde ":""}{pesos(s.price)}</b>
+                    <b>
+                      {variable(s) ? "Desde " : ""}
+                      {pesos(s.price)}
+                    </b>
                     {!!s.deposit && (
                       <small>Anticipo de {pesos(s.deposit)}</small>
                     )}
@@ -361,32 +428,36 @@ export function Ficha({
             con el salón.
           </p>
         </section>
-        <section className="wrap gallery" id="galeria">
-          <h2>Galería</h2>
-          <div>
-            {fotos.map(([id, label], i) => (
-              <button
-                key={id}
-                onClick={() => {
-                  setPhoto(i);
-                  show("gallery");
-                }}
-              >
-                <Image
-                  src={"/divinas/" + id + ".webp"}
-                  width={320}
-                  height={260}
-                  alt={label}
-                />
-              </button>
-            ))}
-          </div>
-        </section>
+        {fotos.length > 0 && (
+          <section className="wrap gallery" id="galeria">
+            <h2>Galería</h2>
+            <div>
+              {fotos.map(([id, label], i) => (
+                <button
+                  key={i}
+                  onClick={() => {
+                    setPhoto(i);
+                    show("gallery");
+                  }}
+                >
+                  <Image
+                    src={negocio ? id : "/divinas/" + id + ".webp"}
+                    width={320}
+                    height={260}
+                    alt={label}
+                  />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
         <section id="ubicacion">
           <div className="wrap bottom">
             <div>
               <h2>Visítanos</h2>
-              <p>Carrera 90 #42-82, Valle del Lili, Cali</p>
+              <p>
+                {negocio?.address ?? "Carrera 90 #42-82, Valle del Lili, Cali"}
+              </p>
               <a
                 className="textLink"
                 href={mapa}
@@ -398,17 +469,31 @@ export function Ficha({
             </div>
             <div>
               <h3>Horarios de atención</h3>
-              <p>Lunes a sábado · 9:00 a. m. a 8:00 p. m.</p>
-              <p>Domingo · 10:00 a. m. a 5:00 p. m.</p>
+              {negocio ? (
+                <>
+                  {orden.map((d) => (
+                    <p key={d}>
+                      {dias[d]} · {negocio.hours[d] ?? "Sin jornada"}
+                    </p>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <p>Lunes a sábado · 9:00 a. m. a 8:00 p. m.</p>
+                  <p>Domingo · 10:00 a. m. a 5:00 p. m.</p>
+                </>
+              )}
             </div>
-            <a
-              className="outline"
-              href={ficha}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Ver en AgendaPro <ArrowUpRight size={17} />
-            </a>
+            {!negocio && (
+              <a
+                className="outline"
+                href={ficha}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Ver en AgendaPro <ArrowUpRight size={17} />
+              </a>
+            )}
           </div>
         </section>
       </main>
@@ -425,7 +510,8 @@ export function Ficha({
             <b>
               {selected.length}{" "}
               {selected.length === 1 ? "servicio" : "servicios"} ·{" "}
-              {selected.some(variable)?"desde ":""}{pesos(total)}
+              {selected.some(variable) ? "desde " : ""}
+              {pesos(total)}
             </b>
             <small>{tiempo(mins)} en total</small>
           </div>
@@ -469,7 +555,11 @@ export function Ficha({
             <>
               <Image
                 className="bigPhoto"
-                src={"/divinas/" + fotos[photo][0] + ".webp"}
+                src={
+                  negocio
+                    ? fotos[photo][0]
+                    : "/divinas/" + fotos[photo][0] + ".webp"
+                }
                 width={912}
                 height={513}
                 alt={fotos[photo][1]}
@@ -531,6 +621,7 @@ export function Ficha({
               onBooked={() => setBooked(true)}
               selected={selected}
               team={team}
+              slug={negocio?.slug ?? "divinas-salon"}
               today={today}
 
               done={() => {
