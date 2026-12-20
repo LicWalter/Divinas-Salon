@@ -986,3 +986,74 @@ input[type="checkbox"] {
 .panel input[type="hidden"] {
   display: none;
 }
+
+.portadaSalon {
+  background: linear-gradient(120deg, #fcf1ee, #fae6ec);
+  padding: 48px 0;
+  overflow-wrap: anywhere;
+}
+.portadaSalon .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+}
+.portadaSalon h1 {
+  font-size: clamp(44px, 6vw, 88px);
+  margin: 14px 0;
+}
+.portadaSalon .location {
+  margin-block: 22px;
+}
+.portadaSalon img {
+  border-radius: 24px;
+  object-fit: cover;
+  max-width: 38%;
+}
+@media (max-width: 640px) {
+  .portadaSalon .wrap {
+    flex-direction: column;
+    align-items: start;
+  }
+  .portadaSalon img {
+    max-width: 100%;
+    width: 100%;
+    height: 170px;
+  }
+}
+
+.miCita.sheet {
+  margin: clamp(1rem, 6vw, 5rem) auto;
+  width: min(94%, 34rem);
+  height: auto;
+  max-height: none;
+  border: 1px solid #dddbd2;
+  border-radius: 22px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.miCita h1 {
+  font-size: 2.6rem;
+  line-height: 1.2;
+}
+.miCita h3 {
+  font-size: 1.4rem;
+  margin-top: 1.4rem;
+}
+.miCita fieldset {
+  min-width: 0;
+}
+.linkCita {
+  padding: 1rem;
+  border-radius: 14px;
+  background: #f4f3ec;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.linkCita p {
+  margin: 0;
+}
+.linkCita .outline {
+  margin: 0;
+}

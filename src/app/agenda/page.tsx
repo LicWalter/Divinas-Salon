@@ -1,12 +1,20 @@
-import {Miembro,Revocar} from "@/features/equipo/Integrantes";
+import { z } from "zod";
+import { BuscarCitas } from "@/features/agenda/BuscarCitas";
+import { Directorio } from "@/features/agenda/Clientas";
+import { Perfil } from "@/features/agenda/Perfil";
+import { Manual } from "@/features/agenda/Manual";
+import { Publicacion } from "@/features/servicios/Publicacion";
+import { Jornadas } from "@/features/jornadas/Jornadas";
+import { Miembro, Revocar } from "@/features/equipo/Integrantes";
 import { Servicios } from "@/features/servicios/Servicios";
 import Link from "next/link";
 import { acceso } from "@/server/auth/sesion";
 import { salir } from "@/features/acceso/actions";
+import { ControlEnlace } from "@/features/agenda/ControlEnlace";
 import { secciones, nombres } from "@/features/acceso/reglas";
 import { Invitar } from "@/features/acceso/Campos";
 import { redirect } from "next/navigation";
-import { actualizar, jornada } from "@/features/agenda/actions";
+import { actualizar } from "@/features/agenda/actions";
 import { panel } from "@/features/agenda/queries";
 import { Refresh } from "@/features/agenda/Refresh";
 import { pesos, comision } from "@/lib/dinero";
@@ -29,18 +37,35 @@ export default async function Agenda({
 }: {
   searchParams: Promise<{
     tab?: string;
-    q?: string;
+
     day?: string;
+    profesional?: string;
+    cliente?: string;
+    perfil?: string;
     error?: string;
-    saved?: string;
+    ficha?: string;
   }>;
 }) {
   const actor = await acceso();
   const tabs = secciones[actor.role];
   const piloto = actor.slug === "divinas-salon";
-  const { tab = "Agenda", q = "", day = "", error, saved } = await searchParams;
+  const {
+    tab = "Agenda",
+    day = "",
+    error,
+    ficha,
+    profesional,
+    cliente,
+    perfil,
+  } = await searchParams;
   if (!tabs.includes(tab)) redirect("/agenda");
-  const datos = await panel(actor, tab).catch(() => null);
+  const diaLocal = z.iso.date().safeParse(day).data ?? fecha();
+  const datos = await panel(
+    actor,
+    tab,
+    diaLocal,
+    z.uuid().safeParse(cliente).data,
+  ).catch(() => null);
   if (!datos)
     return (
       <main className="wrap panel">
@@ -50,14 +75,16 @@ export default async function Agenda({
       </main>
     );
   const { citas, productos, servicios, lineas, equipo } = datos;
-  const activos=equipo.filter(m=>m.is_active).length;
- const limite=datos.plan?.max_members;
- const lleno=!datos.plan?.enabled||(limite!=null&&activos>=limite);
- const visibles = citas.filter(
-    (c) =>
-      (tab === "Clientas" || c.status !== "cancelled") &&
-      (!day || fecha(new Date(c.starts_at)) === day) &&
-      (c.full_name + " " + c.detail).toLowerCase().includes(q.toLowerCase()),
+  const activos = equipo.filter((m) => m.is_active).length;
+  const limite = datos.plan?.max_members;
+  const lleno = !datos.plan?.enabled || (limite != null && activos >= limite);
+  const clienta = datos.clientas.find((c) => c.id === cliente);
+  const visibles = citas.filter((c) =>
+    tab === "Clientas"
+      ? c.customer_id === clienta?.id
+      : c.status !== "cancelled" &&
+        (!profesional || c.profesionales.includes(profesional)) &&
+        fecha(new Date(c.starts_at)) === diaLocal,
   );
   const ingreso = lineas.reduce((sum, l) => sum + l.amount, 0);
   return (
@@ -81,12 +108,11 @@ export default async function Agenda({
       </p>
       {error && (
         <p role="alert">
-          {error === "hora"
-            ? "Revisa el orden de las horas y las citas que ya ocupan ese intervalo."
+          {error === "ficha"
+            ? "Indica una dirección y una ciudad para mostrar la ficha."
             : "La cita o las existencias cambiaron. Revisa la agenda."}
         </p>
       )}
-      {saved && <p role="status">Horario actualizado.</p>}
       <div className="tabs">
         {tabs.map((t) => (
           <Link
@@ -104,10 +130,20 @@ export default async function Agenda({
           {tab === "Agenda" ? (
             <>
               <h3>Mi agenda</h3>
+              <form>
+                <label>
+                  Fecha en Cali
+                  <input name="day" type="date" defaultValue={diaLocal} />
+                </label>
+                <button className="primary">Ver día</button>
+              </form>
+              <Jornadas
+                nombre={actor.display_name}
+                horarios={datos.horarios}
+                ausencias={datos.bloqueos}
+              />
               {!datos.agendaPersonal.length && (
-                <article>
-                  Aún no tienes servicios asignados en la agenda.
-                </article>
+                <article>No hay servicios asignados para este día.</article>
               )}
               {datos.agendaPersonal.map((t) => (
                 <article key={t.starts_at}>
@@ -143,32 +179,60 @@ export default async function Agenda({
           <h3>
             {tab === "Agenda" ? "Agenda del salón" : "Historial por clienta"}
           </h3>
-          <form className="agendaSearch">
-            <input type="hidden" name="tab" value={tab} />
-            <label className="flex-1 min-w-44">
-              Buscar
-              <input
-                type="search"
-                name="q"
-                aria-label="Filtrar citas"
-                placeholder="Nombre, profesional o servicio"
-                defaultValue={q}
-              />
-            </label>
-            <label>
-              Fecha en Cali
-              <input name="day" type="date" defaultValue={day} />
-            </label>
-            <button className="primary">Filtrar</button>
-            {(day || q) && (
-              <Link href={"/agenda?tab=" + tab} className="outline">
-                Limpiar filtros
-              </Link>
-            )}
-          </form>
-          {!visibles.length && (
+          {tab === "Clientas" ? (
+            clienta ? (
+              <>
+                <Link className="textLink" href="/agenda?tab=Clientas">
+                  Volver a clientas
+                </Link>
+                <Perfil cliente={clienta} resultado={perfil} />
+                <h3>Visitas</h3>
+              </>
+            ) : (
+              <Directorio lista={datos.clientas} />
+            )
+          ) : (
+            <>
+              {datos.catalogo && (
+                <div className="my-4">
+                  <Manual
+                    dia={diaLocal}
+                    catalogo={datos.catalogo}
+                    slug={actor.slug}
+                    today={fecha()}
+                  />
+                </div>
+              )}
+              <form className="agendaSearch">
+                <input type="hidden" name="tab" value={tab} />
+
+                <label>
+                  Fecha en Cali
+                  <input name="day" type="date" defaultValue={diaLocal} />
+                </label>
+                <label>
+                  Profesional
+                  <select name="profesional" defaultValue={profesional}>
+                    <option value="">Todas</option>
+                    {datos.catalogo?.team.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button className="primary">Filtrar</button>
+                {(day || profesional) && (
+                  <Link href={"/agenda?tab=" + tab} className="outline">
+                    Limpiar filtros
+                  </Link>
+                )}
+              </form>
+            </>
+          )}
+          {tab === "Agenda" && !visibles.length && (
             <article>
-              {day || q
+              {day || profesional
                 ? "No hay citas con estos filtros."
                 : "Aún no hay citas para mostrar."}{" "}
               {piloto && (
@@ -178,175 +242,178 @@ export default async function Agenda({
               )}
             </article>
           )}
-          {visibles.map((c) => (
-            <article key={c.id}>
-              <div>
-                <span className="eyebrow">
-                  {dia(fecha(new Date(c.starts_at)))} · {hora(c.starts_at)}
-                </span>
-                <h4>
-                  {c.full_name} · {pesos(c.total)}
-                </h4>
-                <p>{c.detail}</p>
-                <b>{c.paid ? "Pagada" : estados[c.status]}</b>
-              </div>
-              {tab === "Agenda" &&
-                !c.paid &&
-                ["confirmed", "completed"].includes(c.status) && (
-                  <form action={actualizar}>
-                    <input type="hidden" name="id" value={c.id} />
-                    {c.status === "confirmed" ? (
-                      <>
-                        <button
-                          className="primary"
-                          name="action"
-                          value="completed"
-                        >
-                          Marcar atendida
-                        </button>
-                        <button
-                          className="outline"
-                          name="action"
-                          value="no_show"
-                        >
-                          No asistió
-                        </button>
-                        <button
-                          className="outline"
-                          name="action"
-                          value="cancelled"
-                        >
-                          Cancelar
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <label>
-                          Producto
-                          <select name="product" defaultValue="">
-                            <option value="">Sin producto</option>
-                            {productos.map((p) => (
-                              <option
-                                key={p.id}
-                                value={p.id}
-                                disabled={!p.stock}
-                              >
-                                {p.name} · Total {pesos(c.total + p.price_cop)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <label>
-                          Pago
-                          <select name="action">
-                            {Object.entries(medios).map(([key, name]) => (
-                              <option key={key} value={key}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                        <button className="primary">Registrar pago</button>
-                      </>
-                    )}
-                  </form>
-                )}
-            </article>
-          ))}
+          <BuscarCitas
+            activo={tab === "Agenda"}
+            claves={visibles.map((c) => c.full_name + " " + c.detail)}
+          >
+            {visibles.map((c) => (
+              <article key={c.id}>
+                <div>
+                  <span className="eyebrow">
+                    {dia(fecha(new Date(c.starts_at)))} · {hora(c.starts_at)} –{" "}
+                    {hora(c.ends_at)}
+                  </span>
+                  <h4>
+                    {c.full_name} · {pesos(c.total)}
+                  </h4>
+                  <p>{c.detail}</p>
+                  <b>{c.paid ? "Pagada" : estados[c.status]}</b>
+                  {c.status === "confirmed" && c.attendance_reply && (
+                    <p>
+                      {c.attendance_reply === "yes"
+                        ? "Asistencia confirmada"
+                        : "Solicita cambio de horario"}
+                    </p>
+                  )}
+                  {c.status === "confirmed" && c.future && (
+                    <ControlEnlace id={c.id} slug={actor.slug} />
+                  )}
+                </div>
+                {tab === "Agenda" &&
+                  !c.paid &&
+                  ["confirmed", "completed"].includes(c.status) && (
+                    <form action={actualizar}>
+                      <input type="hidden" name="id" value={c.id} />
+                      {c.status === "confirmed" ? (
+                        <>
+                          <button
+                            className="primary"
+                            name="action"
+                            value="completed"
+                          >
+                            Marcar atendida
+                          </button>
+                          <button
+                            className="outline"
+                            name="action"
+                            value="no_show"
+                          >
+                            No asistió
+                          </button>
+                          <button
+                            className="outline"
+                            name="action"
+                            value="cancelled"
+                          >
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <label>
+                            Producto
+                            <select name="product" defaultValue="">
+                              <option value="">Sin producto</option>
+                              {productos.map((p) => (
+                                <option
+                                  key={p.id}
+                                  value={p.id}
+                                  disabled={!p.stock}
+                                >
+                                  {p.name} · Total{" "}
+                                  {pesos(c.total + p.price_cop)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <label>
+                            Pago
+                            <select name="action">
+                              {Object.entries(medios).map(([key, name]) => (
+                                <option key={key} value={key}>
+                                  {name}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                          <button className="primary">Registrar pago</button>
+                        </>
+                      )}
+                    </form>
+                  )}
+              </article>
+            ))}
+          </BuscarCitas>
         </>
       ) : tab === "Servicios" ? (
-        <Servicios filas={servicios} piloto={piloto} />
+        <>
+          <Publicacion resultado={error ?? ficha} />
+          <Servicios filas={servicios} piloto={piloto} />
+        </>
       ) : tab === "Equipo" ? (
- <section className="equipoPanel">
- <div className="tituloEquipo"><h3>Mi equipo</h3>
- <div className="cupoEquipo"><b>Plan {datos.plan?.plan_id==="free"?"gratuito":datos.plan?.plan_id}</b><span>{activos} de {limite??"∞"} cuentas activas</span></div></div>
- <p>Todos los roles ocupan un cupo, incluida tu cuenta. Los códigos pendientes no reservan lugar.</p>
- {!piloto&&<><Invitar lleno={lleno}/>
- {datos.pendientes.map(c=><article key={c.id}><span>{nombres[c.role]} · Vence el {dia(fecha(new Date(c.expires_at)))} a las {hora(c.expires_at)}</span><Revocar id={c.id}/></article>)}</>}
- {equipo.filter(m=>m.role==="owner").map(m=><div className="propietaria" key={m.id}>{m.display_name} · Propiedad</div>)}
- {equipo.filter(m=>m.role!=="owner").map(m=>
- <Miembro key={m.id} m={m} opciones={datos.opciones} asignadas={datos.asignaciones.filter(a=>a.member_id===m.id)} lleno={lleno}>
- <details className="w-full">
-                  <summary className="cursor-pointer py-3">
-                    Jornada y bloqueos de {m.display_name}
-                  </summary>
-                  {datos.horarios
-                    .filter((h) => h.member_id === m.id)
-                    .map((h) => (
-                      <form action={jornada} key={h.weekday} className="my-3">
-                        <input type="hidden" name="kind" value="hours" />
-                        <input type="hidden" name="id" value={m.id} />
-                        <input type="hidden" name="day" value={h.weekday} />
-                        <b className="w-24">
-                          {
-                            [
-                              "Domingo",
-                              "Lunes",
-                              "Martes",
-                              "Miércoles",
-                              "Jueves",
-                              "Viernes",
-                              "Sábado",
-                            ][h.weekday]
-                          }
-                        </b>
-                        <label>
-                          Entrada
-                          <input
-                            name="start"
-                            type="time"
-                            required
-                            defaultValue={h.opens}
-                          />
-                        </label>
-                        <label>
-                          Salida
-                          <input
-                            name="end"
-                            type="time"
-                            required
-                            defaultValue={h.closes}
-                          />
-                        </label>
-                        <button className="outline">Guardar jornada</button>
-                      </form>
-                    ))}
-                  {Array.from({length:7},(_,i)=>i).some(i=>!datos.horarios.some(h=>h.member_id===m.id&&h.weekday===i))&&<form action={jornada} className="my-3">
- <input type="hidden" name="kind" value="hours"/><input type="hidden" name="id" value={m.id}/>
- <label>Día sin jornada<select name="day">{["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"].map((d,i)=>datos.horarios.some(h=>h.member_id===m.id&&h.weekday===i)?null:<option value={i} key={d}>{d}</option>)}</select></label>
- <label>Entrada<input type="time" required name="start"/></label><label>Salida<input type="time" required name="end"/></label><button className="outline">Guardar jornada</button></form>}
- <form action={jornada}>
-                    <input type="hidden" name="id" value={m.id} />
-                    <label>
-                      Bloquear desde
-                      <input type="datetime-local" name="start" required />
-                    </label>
-                    <label>
-                      Hasta
-                      <input type="datetime-local" name="end" required />
-                    </label>
-                    <button className="primary">Bloquear horas</button>
-                  </form>
-                  {datos.bloqueos
-                    .filter((x) => x.member_id === m.id)
-                    .map((x) => (
-                      <form key={x.id} action={jornada}>
-                        <input type="hidden" name="id" value={x.id} />
-                        <input type="hidden" name="kind" value="remove" />
-                        <p>
-                          {fecha(new Date(x.starts))} {hora(x.starts)} –{" "}
-                          {fecha(new Date(x.ends))} {hora(x.ends)}
-                        </p>
-                        <button className="outline">Quitar bloqueo</button>
-                      </form>
-                    ))}
-                </details>
- </Miembro>)}
- {equipo.length===1&&<article>Aún no hay integrantes. Genera un código para invitar a tu equipo.</article>}
- </section>
- ) : (
- <>
- <Refresh />
+        <section className="equipoPanel">
+          <div className="tituloEquipo">
+            <h3>Mi equipo</h3>
+            <div className="cupoEquipo">
+              <b>
+                Plan{" "}
+                {datos.plan?.plan_id === "free"
+                  ? "gratuito"
+                  : datos.plan?.plan_id}
+              </b>
+              <span>
+                {activos} de {limite ?? "∞"} cuentas activas
+              </span>
+            </div>
+          </div>
+          <p>
+            Todos los roles ocupan un cupo, incluida tu cuenta. Los códigos
+            pendientes no reservan lugar.
+          </p>
+          {!piloto && (
+            <>
+              <Invitar
+                lleno={lleno}
+                pendientes={datos.pendientes.map((p) => p.id)}
+              />
+              {datos.pendientes.map((c) => (
+                <article key={c.id}>
+                  <span>
+                    {nombres[c.role]} · Vence el{" "}
+                    {dia(fecha(new Date(c.expires_at)))} a las{" "}
+                    {hora(c.expires_at)}
+                  </span>
+                  <Revocar id={c.id} />
+                </article>
+              ))}
+            </>
+          )}
+          {equipo
+            .filter((m) => m.role === "owner" && m.is_active)
+            .map((m) => (
+              <div className="propietaria" key={m.id}>
+                {m.display_name} · Propiedad
+              </div>
+            ))}
+          {equipo
+            .filter((m) => m.role !== "owner")
+            .map((m) => (
+              <Miembro
+                key={m.id}
+                m={m}
+                opciones={datos.opciones}
+                asignadas={datos.asignaciones.filter(
+                  (a) => a.member_id === m.id,
+                )}
+                lleno={lleno}
+              >
+                <Jornadas
+                  nombre={m.display_name}
+                  editor={{ member: m.id, revision: m.schedule_revision }}
+                  horarios={datos.horarios.filter((h) => h.member_id === m.id)}
+                  ausencias={datos.bloqueos.filter((x) => x.member_id === m.id)}
+                />
+              </Miembro>
+            ))}
+          {equipo.length === 1 && (
+            <article>
+              Aún no hay integrantes. Genera un código para invitar a tu equipo.
+            </article>
+          )}
+        </section>
+      ) : (
+        <>
+          <Refresh />
           <h3>Caja de hoy · {pesos(ingreso)}</h3>
           <article>
             {Object.entries(medios).map(([key, name]) => (
