@@ -89,13 +89,21 @@ Si actualizas una instalación existente ejecuta `npm run db:local` para aplicar
 
 Solo propiedad tiene acceso a [Planes](http://127.0.0.1:3017/agenda?tab=Planes). La vista permite revisar el consumo del mes actual y de los dos siguientes. Las condiciones son provisionales para las pruebas locales.
 
-| Plan   | Cuentas activas | Visitas por mes |
-| ------ | --------------: | --------------: |
-| Gratis |               4 |             100 |
-| Pro    |              10 |             500 |
-| Plus   |      Sin límite |      Sin límite |
+| Plan   | Cuentas activas | Visitas por mes | Mensualidad simulada |
+| ------ | --------------: | --------------: | -------------------: |
+| Gratis |               4 |             100 |                   $0 |
+| Pro    |              10 |             500 |          $49.900 COP |
+| Plus   |      Sin límite |      Sin límite |          $89.900 COP |
 
-**Probar 14 días** habilita Pro una vez por salón desde Gratis. Al vencer, se aplican otra vez los límites de Gratis. Los botones **Simular** cambian el plan local sin recurrencia ni pagos. Si ya tienes más cuentas de las permitidas, desactiva las necesarias antes de cambiar manualmente a un plan menor.
+1. **Probar 14 días** habilita Pro una vez por salón desde Gratis. Al vencer la prueba vuelves a Gratis sin cargos.
+2. Pulsa **Elegir Pro** o **Elegir Plus** y selecciona el resultado. **Pendiente** deja una orden abierta. **Resolver pendiente** permite aprobarla, rechazarla o anularla con la misma referencia. Solo una aprobación inicia el mes nuevo. Los cambios son inmediatos, sin prorrateo. Para bajar de Plus a Pro el equipo debe caber en el plan.
+3. En **Simular renovación** elige **Rechazado**. El salón conserva acceso durante 72 horas. Usa **Simular fin de gracia** para comprobar el bloqueo de nuevas reservas y altas. **Reintentar pago** recupera el acceso si se aprueba. Durante la gracia o la mora puedes volver a Gratis.
+4. **Cancelar renovación** conserva el acceso hasta el final del periodo. Antes de esa fecha puedes reactivar la renovación. **Simular fin del periodo** adelanta la vuelta a Gratis. Se conservan miembros y reservas existentes. Los límites vuelven a aplicarse a nuevas altas.
+5. Revisa los últimos 12 intentos en el historial. Las operaciones cambian el estado del salón local y quedan fuera de Caja. Utiliza un salón de prueba.
+
+Con la demo iniciada, ejecuta en otra terminal `npm run subscriptions:local` para procesar hasta 25 salones vencidos. Añade `-- --watch` para repetir cada minuto o `-- --fallo` para rechazar los cobros vencidos de esa ejecución. El proceso aprueba por defecto y reintenta fallos cada 24 horas dentro del periodo de gracia. Si lo detienes, las renovaciones esperan hasta la siguiente ejecución. Actualiza la vista tras procesar. Una orden pendiente requiere resolución desde el panel.
+
+La demo no requiere claves de pago ni tarjetas. Consulta la [preparación para Wompi](docs/WOMPI.md) antes de conectar un entorno de pruebas.
 
 Una visita con varios servicios ocupa un solo cupo en el mes de la cita. Se incluyen las reservas públicas y las registradas en recepción. Cancelar libera el cupo. Reprogramar a otro mes exige disponibilidad allí. Si el mes se llena, la ficha deja de ofrecer horarios de ese mes.
 

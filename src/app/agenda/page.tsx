@@ -39,7 +39,6 @@ export default async function Agenda({
     profesional?: string;
     cliente?: string;
     perfil?: string;
-    plan?: string;
     error?: string;
     ficha?: string;
   }>;
@@ -55,7 +54,6 @@ export default async function Agenda({
     profesional,
     cliente,
     perfil,
-    plan: estadoPlan,
   } = await searchParams;
   if (!tabs.includes(tab)) redirect("/agenda");
   const diaLocal = z.iso.date().safeParse(day).data ?? fecha();
@@ -296,7 +294,7 @@ export default async function Agenda({
             plan={datos.plan}
             niveles={datos.niveles}
             day={diaLocal}
-            ok={estadoPlan === "ok"}
+            intentos={datos.intentos}
           />
         ) : (
           <p>El salón no tiene un plan configurado.</p>

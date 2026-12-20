@@ -170,7 +170,8 @@ test("18 · solo propiedad, prueba única, vencimiento, gracia y Plus", async ()
     used: 99,
   });
   expect(await plan("trial")).toBe(false);
-  expect(await plan("plus")).toBe(true);
+  expect(await plan("plus")).toBe(false);
+  await db`update salon.subscriptions set status='active',plan_id='plus' where business_id=${b}`;
   expect(await estado()).toMatchObject({
     plan_id: "plus",
     max_members: null,
@@ -179,5 +180,5 @@ test("18 · solo propiedad, prueba única, vencimiento, gracia y Plus", async ()
   await db`update salon.subscriptions set status='grace',grace_ends_at=now()-interval '1 minute' where business_id=${b}`;
   expect(await estado()).toMatchObject({ enabled: false });
   expect(await book("14:00")).toBe(rejected);
-  expect(await plan("free")).toBe(true);
+  expect(await plan("free")).toBe(false);
 });

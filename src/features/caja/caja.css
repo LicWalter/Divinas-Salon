@@ -157,3 +157,55 @@
 .planes .grid {
   margin-top: 20px;
 }
+
+.estadoPlan,
+.historialPlan li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.estadoPlan {
+  margin-block: 16px;
+  padding: 20px;
+  background: #fbefef;
+  border-radius: 20px;
+}
+.panel .estadoPlan p {
+  margin: 4px 0 0;
+}
+.precioPlan {
+  font-size: 1.6rem;
+  color: var(--wine);
+  display: inline-block;
+  margin-top: 10px;
+}
+.historialPlan li {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+  gap: 6px;
+}
+.historialPlan li div:last-child {
+  text-align: right;
+}
+.historialPlan small {
+  display: block;
+  color: var(--muted);
+}
+.historialPlan small[data-estado] {
+  font-weight: 600;
+  color: var(--wine);
+}
+.historialPlan small[data-estado="APPROVED"] {
+  color: #186343;
+}
+.panel .planes .grid article {
+  margin: 0;
+}
+.panel .planes .sheet form {
+  margin-top: 18px;
+}
+.panel .planes .sheet h2 {
+  font-size: clamp(28px, 4vw, 40px);
+}

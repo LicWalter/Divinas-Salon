@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash, createHmac } from "node:crypto";
 import { readFileSync, existsSync } from "node:fs";
 import postgres from "postgres";
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
@@ -37,6 +37,7 @@ test.afterAll(async () => {
           "member_services",
           "services",
           "members",
+          "subscription_charges",
           "subscriptions",
         ])
           await t`delete from salon.${t(table)} where business_id=${b.id}`;
@@ -137,9 +138,101 @@ test("Caja de un salón nuevo, pago mixto, cierre y límites de prueba", async (
   await button("Probar 14 días");
   await expect(page.getByText(/Plan Pro · Prueba/)).toBeVisible();
   await expect(page.getByText("1 de 500", { exact: true })).toBeVisible();
-  await button("Simular Plus");
+  const simular = async (name: string, status = "APPROVED") => {
+    await button(name);
+    if (status !== "APPROVED")
+      await modal.getByLabel("Resultado simulado").selectOption(status);
+    await button("Confirmar simulación");
+    await expect(modal).toHaveCount(0);
+  };
+  await simular("Elegir Plus", "PENDING");
+  await expect(page.getByText(/Plan Pro · Prueba/)).toBeVisible();
+  await simular("Resolver pendiente");
   await expect(page.getByText("Plan Plus", { exact: true })).toBeVisible();
-  await button("Simular Gratis");
+  // Repetir el evento por HTTP con la firma calculada independientemente del adaptador.
+  const [intento] =
+    await db`select c.* from salon.subscription_charges c join salon.businesses s on s.id=c.business_id where s.slug=${slug}`;
+  const key = readFileSync(".local/jobs.key", "utf8");
+  const transaction = {
+    id: intento.transaction_id,
+    amount_in_cents: 8990000,
+    currency: "COP",
+    status: "APPROVED",
+    reference: intento.reference,
+  };
+  const timestamp = Math.floor(Date.now() / 1000);
+  const checksum = createHash("sha256")
+    .update(
+      transaction.id + "APPROVED8990000" + timestamp + "wompi-local-" + key,
+    )
+    .digest("hex");
+  const data = {
+    event: "transaction.updated",
+    environment: "test",
+    data: { transaction },
+    timestamp,
+    signature: {
+      properties: [
+        "transaction.id",
+        "transaction.status",
+        "transaction.amount_in_cents",
+      ],
+      checksum,
+    },
+  };
+  const webhook = "/api/webhooks/wompi";
+  expect(
+    (
+      await page.request.post(webhook, {
+        data,
+        headers: { "X-Event-Checksum": "invalido" },
+      })
+    ).status(),
+  ).toBe(401);
+  expect(await (await page.request.post(webhook, { data })).json()).toEqual({
+    result: "duplicate",
+  });
+  expect(
+    (
+      await page.request.post(webhook, {
+        data: {
+          ...data,
+          data: { transaction: { ...transaction, reference: randomUUID() } },
+        },
+      })
+    ).status(),
+  ).toBe(422);
+  const body = JSON.stringify({
+    job: "subscriptions",
+    id: randomUUID(),
+    scope: intento.business_id,
+    fallo: false,
+  });
+  const ts = String(Math.floor(Date.now() / 1000));
+  const headers = {
+    "x-timestamp": ts,
+    "x-signature": createHmac("sha256", key)
+      .update(ts + "." + body)
+      .digest("hex"),
+  };
+  const job = () =>
+    page.request.post("/api/internal/suscripciones", { headers, data: body });
+  expect(await (await job()).json()).toEqual({
+    aprobados: 0,
+    rechazados: 0,
+    vencidos: 0,
+  });
+  expect((await job()).status()).toBe(409);
+  await simular("Simular renovación", "DECLINED");
+  await expect(page.getByText(/Periodo de gracia hasta/)).toBeVisible();
+  await capturar(page, "suscripcion");
+  await simular("Simular fin de gracia");
+  await expect(page.getByText(/Plan inactivo/)).toBeVisible();
+  await simular("Reintentar pago");
+  await simular("Cancelar renovación");
+  await simular("Reactivar renovación");
+  await simular("Cancelar renovación");
+  await simular("Simular fin del periodo");
   await expect(page.getByText("Plan Gratis", { exact: true })).toBeVisible();
   await expect(page.getByText("Probar 14 días")).toHaveCount(0);
 });

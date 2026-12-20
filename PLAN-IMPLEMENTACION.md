@@ -63,7 +63,8 @@ El horizonte de 10 a 12 semanas del DOCX es una meta. Cada fila tiene una prueba
 | 13–15 | Trabajador local, firmas, reintentos, canales simulados y autogestión por enlace. Pendientes los proveedores y el programador de nube.                                                                                                                                                                                               |
 | 16–17 | Inventario, ventas de varios productos, pagos mixtos, comisiones y cierre diario conciliado en local.                                                                                                                                                                                                                                |
 | 18    | Límites de Gratis, Pro, Plus y prueba única aplicados en equipo y reservas.                                                                                                                                                                                                                                                          |
-| 19–23 | Pendientes cobro recurrente, reportes por periodo, PWA, privacidad final, observabilidad y beta.                                                                                                                                                                                                                                     |
+| 19    | Suscripciones simuladas y adaptador de Wompi probado sin red. Pendiente validar con el comercio y en sandbox.                                                                                                                                                                                                                        |
+| 20–23 | Pendientes reportes por periodo, PWA, privacidad final, observabilidad y beta.                                                                                                                                                                                                                                                       |
 
 El recorrido de demo utiliza datos de prueba para validar las decisiones del producto. No se han enviado mensajes, creado recursos en la nube, cobrado dinero ni publicado el sitio.
 
@@ -174,7 +175,15 @@ Se ensayaron pagos insuficientes, inventario simultáneo, ventas duplicadas, cie
 
 El recorrido local de las fases 16 a 18 pasó con 16 pruebas unitarias, 30 de PostgreSQL y 11 de navegador. También pasaron ESLint, TypeScript, Prettier y la compilación. Se revisaron las capturas a 360 y 1440 px. En la ejecución remota posterior, al editar un servicio se escribió el precio en el nombre por un cambio tardío de foco. El editor enfoca el nombre al montar el formulario y la prueba comprueba los dos campos por separado antes y después de guardar.
 
-**Siguiente entrega** — Fase 19. Validar condiciones, precios y pasarela para suscripciones del salón antes de probar cobros.
+## Fase 19 · Suscripción mensual del salón
+
+1. **Condiciones de la simulación.** Walter confirmó Pro a $49.900 y Plus a $89.900 COP al mes y tres días de gracia. Se mantienen Gratis, la prueba única y los cupos de la fase 18. El cambio de plan inicia un mes sin prorrateo. Se conserva el aniversario en hora de Cali. Los reintentos se programan cada 24 horas dentro de las 72 horas de gracia. Estas reglas de simulación quedan pendientes de validación comercial.
+2. **Persistencia y acceso.** La migración `20261220200804_suscripciones_locales.sql` retira la activación directa de planes pagos. Propiedad inicia una orden con una revisión vigente. Un bloqueo por salón, una sola orden pendiente y la unicidad de la aprobación por ciclo protegen los reintentos. La aplicación vincula referencia, transacción, monto y moneda antes de modificar derechos. Solo el rol de trabajo confirma resultados. Las suscripciones no generan ventas, comisiones ni movimientos de caja.
+3. **Operación.** La pantalla Planes muestra precio, consumo, vencimiento y últimos intentos. Un alta o cambio rechazado mantiene el plan anterior. Una renovación fallida activa la gracia. Al vencer se suspenden nuevas altas y reservas hasta regularizar el pago o volver a Gratis. La cancelación programada conserva el acceso hasta el final del periodo. El proceso firmado se ejecuta con `npm run subscriptions:local`.
+4. **Proveedor.** Se eligió Wompi Colombia para preparar la integración. Se revisaron recurrencia, tokenización, tarifas y requisitos publicados. La [guía de integración](docs/WOMPI.md) enlaza las fuentes y detalla las validaciones pendientes. El simulador solo acepta eventos locales firmados. El adaptador para fuentes y transacciones de sandbox se prueba con transporte ficticio. No se configuraron llaves, pagos ni envíos.
+5. **Verificación local.** Pasaron 19 pruebas unitarias, 33 de PostgreSQL y 11 de navegador, junto con formato, lint, TypeScript y compilación. Se probaron concurrencia, aislamiento entre salones, resolución de pendientes, firmas alteradas, discrepancias de importes y referencias, duplicados, fallos y recuperación. Se revisaron las capturas a 360 y 1440 px. La validación con Wompi en sandbox permanece pendiente.
+
+**Siguiente entrega** — Fase 20. Reportes de ventas, comisiones, recurrencia e inasistencia por periodo.
 
 ## Antes de conectar el negocio
 

@@ -1,4 +1,4 @@
-import type { Derechos, Nivel } from "@/features/planes/Planes";
+import type { Derechos, Nivel, Intento } from "@/features/planes/Planes";
 import type { Producto, Recibo, Resumen } from "@/features/caja/modelo";
 import type { Catalogo } from "@/features/reservas";
 import type { Horario, Ausencia } from "@/features/jornadas/modelo";
@@ -100,14 +100,20 @@ select s.id,s.name,s.category,s.description,s.price_cop,s.duration_min,s.deposit
       gestion || (tab === "Planes" && role === "owner")
         ? (
             await tx.execute<Derechos>(
-              sql`select * from salon.entitlements(${business_id},${day ?? null})`,
+              sql`select r.*,s.billing_revision::int,s.current_period_end,s.cancel_at_period_end,s.next_retry_at from salon.entitlements(${business_id},${day ?? null}) r join salon.subscriptions s on s.business_id=${business_id}`,
             )
           )[0]
         : null;
     const niveles =
       tab === "Planes" && role === "owner"
         ? await tx.execute<Nivel>(
-            sql`select code,max_members,max_appointments_month from salon.plans order by max_members nulls last`,
+            sql`select code,max_members,max_appointments_month,monthly_cop from salon.plans order by max_members nulls last`,
+          )
+        : [];
+    const intentos =
+      tab === "Planes" && role === "owner"
+        ? await tx.execute<Intento>(
+            sql`select reference,created_at,plan_id,amount_cop,status,kind from salon.subscription_charges where business_id=${business_id} order by created_at desc limit 12`,
           )
         : [];
     const pendientes = gestion
@@ -167,6 +173,7 @@ select s.id,s.name,s.category,s.description,s.price_cop,s.duration_min,s.deposit
       asignaciones,
       plan,
       niveles,
+      intentos,
       pendientes,
       productos,
       caja,
