@@ -1,3 +1,6 @@
+import { SinRed } from "@/features/agenda/SinRed";
+import { createHash } from "node:crypto";
+import { Reportes } from "@/features/agenda/Reportes";
 import { Planes } from "@/features/planes/Planes";
 import { Caja } from "@/features/caja/Caja";
 import { Cobro } from "@/features/caja/Controles";
@@ -34,6 +37,8 @@ export default async function Agenda({
 }: {
   searchParams: Promise<{
     tab?: string;
+    desde?: string;
+    hasta?: string;
 
     day?: string;
     profesional?: string;
@@ -48,6 +53,8 @@ export default async function Agenda({
   const piloto = actor.slug === "divinas-salon";
   const {
     tab = "Agenda",
+    desde,
+    hasta,
     day = "",
     error,
     ficha,
@@ -93,7 +100,7 @@ export default async function Agenda({
               Volver al salón
             </Link>
           )}
-          <form action={salir}>
+          <form id="salir" action={salir}>
             <button className="outline">Cerrar sesión</button>
           </form>
         </div>
@@ -102,6 +109,26 @@ export default async function Agenda({
         {actor.display_name} · {nombres[actor.role]} ·{" "}
         {piloto ? "Demo de Cali" : "/" + actor.slug}
       </p>
+      <SinRed
+        owner={createHash("sha256")
+          .update(actor.user + actor.business_id + actor.role)
+          .digest("hex")}
+        day={diaLocal}
+        rows={
+          tab === "Agenda" && diaLocal === fecha()
+            ? (actor.role === "stylist" ? datos.agendaPersonal : citas)
+                .filter((c) => c.status !== "cancelled")
+                .map(
+                  (c) =>
+                    hora(c.starts_at) +
+                    " – " +
+                    hora(c.ends_at) +
+                    " · " +
+                    estados[c.status],
+                )
+            : null
+        }
+      />
       {error && (
         <p role="alert">
           {error === "plan"
@@ -116,6 +143,7 @@ export default async function Agenda({
           <Link
             key={t}
             href={"/agenda?tab=" + t}
+            aria-current={tab === t ? "page" : undefined}
             className={tab === t ? "primary" : "outline"}
           >
             {t}
@@ -187,7 +215,12 @@ export default async function Agenda({
                 <h3>Visitas</h3>
               </>
             ) : (
-              <Directorio lista={datos.clientas} />
+              <>
+                {perfil === "anonimo" && (
+                  <p role="status">Ficha anonimizada.</p>
+                )}
+                <Directorio lista={datos.clientas} />
+              </>
             )
           ) : (
             <>
@@ -288,6 +321,8 @@ export default async function Agenda({
             ))}
           </BuscarCitas>
         </>
+      ) : tab === "Reportes" ? (
+        <Reportes desde={desde} hasta={hasta} />
       ) : tab === "Planes" ? (
         datos.plan ? (
           <Planes

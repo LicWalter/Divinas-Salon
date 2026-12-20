@@ -66,7 +66,7 @@ group by a.business_id,a.id,c.full_name,s.id order by a.starts_at`);
             preferences: string | null;
             avisos: boolean;
           }>(
-            sql`select c.id,c.full_name,c.phone_e164,c.preferences,exists(select from salon.customer_consents x where x.business_id=c.business_id and x.customer_id=c.id and x.purpose='reminders' and revoked_at is null) avisos from salon.customers c order by c.full_name`,
+            sql`select c.id,c.full_name,c.phone_e164,c.preferences,exists(select from salon.customer_consents x where x.business_id=c.business_id and x.customer_id=c.id and x.purpose='reminders' and revoked_at is null) avisos from salon.customers c where c.anonymized_at is null order by c.full_name`,
           )
         : [];
     const servicios =

@@ -148,3 +148,16 @@ No hay proyecto alojado de SalonYa. Se mantuvieron activos los dos proyectos exi
 ## Referencias
 
 La [ficha del salón en AgendaPro](https://agendapro.com/site/co/divinas/369492) se usó para sede, horarios, valoración, fotografías y una selección del catálogo. El [directorio aportado](https://agendapro.com/mp/co/peinado-de-hombre-cali) indica que peinado requiere consulta previa. Datos de referencia consultados el 20 de diciembre de 2026, sujetos a cambios. Ver [inventario de imágenes](docs/FOTOS.md). Falta autorización para su publicación y confirmación del WhatsApp comercial, precios, reservas, anticipos y políticas.
+
+## Reportes, agenda móvil y privacidad
+
+- Con una cuenta propietaria abre [Reportes](http://127.0.0.1:3017/agenda?tab=Reportes) y elige hasta 366 días. Las ventas incluyen productos. Las comisiones por profesional corresponden a servicios. La comparación usa el intervalo anterior de la misma duración en Cali.
+- Abre [Agenda](http://127.0.0.1:3017/agenda) en un navegador compatible. Desde su menú puedes instalar SalonYa. Con sesión iniciada en el día actual, espera el aviso de disponibilidad, desconecta la red y recarga la misma pestaña. Se muestran horas y estados de solo lectura. La copia caduca al cambiar el día o al cumplir ocho horas. **Cerrar sesión** la borra. No permite agendar sin red.
+- En **Clientas → Ver ficha** puedes retirar avisos. Propiedad puede eliminar las notas sensibles al quitar el permiso y guardar. Para retirar los identificadores, resuelve las citas confirmadas, abre **Privacidad de la ficha**, verifica la solicitud y confirma **Anonimizar ficha**. Es irreversible. Prueba únicamente con registros ficticios.
+- Consulta los [planes](http://127.0.0.1:3017/precios) y el [aviso de uso de datos](http://127.0.0.1:3017/precios/privacidad).
+
+## Ensayo operativo local
+
+Con PostgreSQL iniciado, `npm run restore:drill` exporta las tablas de `salon` a un archivo transitorio en `.local`, restaura sus filas en tablas temporales y compara el contenido completo. Elimina la copia al terminar. No recupera Auth, permisos, funciones ni archivos. No sustituye una copia de seguridad persistente. Úsalo solo con datos ficticios. Si el proceso se interrumpe verifica que no queden archivos `ensayo-*.json`.
+
+Con la demo activa, `npm run health:local` comprueba Next y PostgreSQL, imprime estado y duración y devuelve un código de error si falla. Añade `-- --watch` para observar cada minuto. Los avisos aparecen en la terminal. Consulta la [lista de salida a beta](docs/BETA.md) antes de desplegar.

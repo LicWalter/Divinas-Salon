@@ -72,7 +72,7 @@ async function capturar(page: Page, label: string) {
 test("Caja de un salón nuevo, pago mixto, cierre y límites de prueba", async ({
   page,
 }) => {
-  test.setTimeout(110000);
+  test.setTimeout(155000);
   await page.goto("/registro");
   await page.locator("[name=email]").fill(email);
   await page.locator("[name=password]").fill(randomUUID());
@@ -132,6 +132,28 @@ test("Caja de un salón nuevo, pago mixto, cierre y límites de prueba", async (
   await modal.getByRole("checkbox").check();
   await button("Confirmar cierre");
   await expect(page.getByText(/Cerrada a las/)).toBeVisible();
+  await page.goto("/agenda");
+  await expect(page.getByText(/Horario de hoy disponible/)).toBeVisible();
+  await page.context().setOffline(true);
+  try {
+    await page.reload();
+    await expect(page.getByText(/Solo lectura/)).toBeVisible();
+    await expect(page.getByText(/Clienta de prueba/)).toHaveCount(0);
+  } finally {
+    await page.context().setOffline(false);
+  }
+  await page.goto("/agenda");
+  await tab("Reportes");
+  await expect(page.getByText("Comisión · $16.000")).toBeVisible();
+  await capturar(page, "reportes");
+  await tab("Clientas");
+  await page.getByRole("link", { name: "Ver ficha" }).click();
+  await page.getByText("Privacidad de la ficha").click();
+  await page.getByLabel(/Verifiqué la solicitud/).check();
+  await button("Anonimizar ficha");
+  await expect(page.getByText("Ficha anonimizada.")).toBeVisible();
+  await tab("Reportes");
+  await expect(page.getByText("Comisión · $16.000")).toBeVisible();
   await tab("Planes");
   await expect(page.getByText("1 de 100", { exact: true })).toBeVisible();
   await capturar(page, "planes");
@@ -235,4 +257,9 @@ test("Caja de un salón nuevo, pago mixto, cierre y límites de prueba", async (
   await simular("Simular fin del periodo");
   await expect(page.getByText("Plan Gratis", { exact: true })).toBeVisible();
   await expect(page.getByText("Probar 14 días")).toHaveCount(0);
+  await button("Cerrar sesión");
+  await page.waitForURL(/login/);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("salonya-day")),
+  ).toBeNull();
 });

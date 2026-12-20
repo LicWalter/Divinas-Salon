@@ -18,6 +18,8 @@
     "demo": "npm run db:local && npm run auth:local && npm run dev",
     "auth:local": "node scripts/auth-local.mjs",
     "auth:stop": "powershell.exe -NoProfile -File scripts/stop-auth.ps1",
+    "restore:drill": "node scripts/ensayo.mjs",
+    "health:local": "node scripts/salud.mjs",
     "subscriptions:local": "node scripts/recordatorios.mjs --suscripciones",
     "reminders:local": "node scripts/recordatorios.mjs"
   },

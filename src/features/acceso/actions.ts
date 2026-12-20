@@ -1,4 +1,5 @@
 "use server";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { readFileSync } from "node:fs";
@@ -56,6 +57,7 @@ export async function salir() {
   const api = await auth(true);
   const { error } = await api.signOut({ scope: "local" });
   if (error) redirect("/login?error=conexion");
+  (await cookies()).delete("salonya_view");
   redirect("/login?salida=1");
 }
 export async function google() {

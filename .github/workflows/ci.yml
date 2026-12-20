@@ -22,6 +22,7 @@ jobs:
       - id: auth
         run: npm run auth:local
       - run: npm run test:db
+      - run: npm run restore:drill
       - run: npm run build
       - run: npx playwright install chromium
       - run: npm run test:e2e

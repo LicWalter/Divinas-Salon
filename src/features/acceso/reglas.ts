@@ -6,7 +6,15 @@ export const nombres = {
 };
 export type Rol = keyof typeof nombres;
 export const secciones: Record<Rol, string[]> = {
-  owner: ["Agenda", "Clientas", "Servicios", "Equipo", "Caja", "Planes"],
+  owner: [
+    "Agenda",
+    "Clientas",
+    "Servicios",
+    "Equipo",
+    "Caja",
+    "Planes",
+    "Reportes",
+  ],
   manager: ["Agenda", "Clientas", "Caja"],
   stylist: ["Agenda", "Comisiones"],
 };

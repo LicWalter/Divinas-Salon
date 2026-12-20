@@ -78,6 +78,7 @@ export async function Ingreso({
           {registro ? "Inicia sesión" : "Crea tu cuenta"}
         </Link>
       </p>
+      <Link href="/precios">Planes y precios</Link>
       {localAuth() && (
         <>
           <form action={ingresarDemo}>

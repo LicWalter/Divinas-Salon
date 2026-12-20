@@ -64,7 +64,10 @@ El horizonte de 10 a 12 semanas del DOCX es una meta. Cada fila tiene una prueba
 | 16–17 | Inventario, ventas de varios productos, pagos mixtos, comisiones y cierre diario conciliado en local.                                                                                                                                                                                                                                |
 | 18    | Límites de Gratis, Pro, Plus y prueba única aplicados en equipo y reservas.                                                                                                                                                                                                                                                          |
 | 19    | Suscripciones simuladas y adaptador de Wompi probado sin red. Pendiente validar con el comercio y en sandbox.                                                                                                                                                                                                                        |
-| 20–23 | Pendientes reportes por periodo, PWA, privacidad final, observabilidad y beta.                                                                                                                                                                                                                                                       |
+| 20    | Reportes por periodo, recurrencia y comparación de inasistencia en local.                                                                                                                                                                                                                                                            |
+| 21    | PWA de lectura, precios y prueba sin red. Pendiente piloto en teléfonos reales.                                                                                                                                                                                                                                                      |
+| 22    | Retiro y eliminación de identificadores en local. Faltan aprobación y plazos definitivos.                                                                                                                                                                                                                                            |
+| 23    | Ensayo local de operación. Staging, recuperación alojada, Sentry y beta pendientes.                                                                                                                                                                                                                                                  |
 
 El recorrido de demo utiliza datos de prueba para validar las decisiones del producto. No se han enviado mensajes, creado recursos en la nube, cobrado dinero ni publicado el sitio.
 
@@ -183,7 +186,25 @@ El recorrido local de las fases 16 a 18 pasó con 16 pruebas unitarias, 30 de Po
 4. **Proveedor.** Se eligió Wompi Colombia para preparar la integración. Se revisaron recurrencia, tokenización, tarifas y requisitos publicados. La [guía de integración](docs/WOMPI.md) enlaza las fuentes y detalla las validaciones pendientes. El simulador solo acepta eventos locales firmados. El adaptador para fuentes y transacciones de sandbox se prueba con transporte ficticio. No se configuraron llaves, pagos ni envíos.
 5. **Verificación local.** Pasaron 19 pruebas unitarias, 33 de PostgreSQL y 11 de navegador, junto con formato, lint, TypeScript y compilación. Se probaron concurrencia, aislamiento entre salones, resolución de pendientes, firmas alteradas, discrepancias de importes y referencias, duplicados, fallos y recuperación. Se revisaron las capturas a 360 y 1440 px. La validación con Wompi en sandbox permanece pendiente.
 
-**Siguiente entrega** — Fase 20. Reportes de ventas, comisiones, recurrencia e inasistencia por periodo.
+## Fase 20 · Reportes
+
+La función de propiedad `salon.report_period` suma ventas por fecha local de caja y redondea cada comisión histórica por línea. Las visitas son por fecha en Cali. Una clienta recurrente tiene dos o más visitas atendidas en el intervalo elegido. La inasistencia divide ausencias entre atendidas y ausencias, excluyendo canceladas y pendientes. Se compara con los días inmediatamente anteriores de la misma duración. Una tasa actual de hasta el 70 % de la anterior cumple la meta de reducción relativa. Si faltan resultados o la tasa inicial es cero, no se afirma mejora. Falta medir con el piloto.
+
+## Fase 21 · Experiencia móvil
+
+Para una sola navegación con respaldo de lectura se eligió un service worker nativo. Serwist añadiría otra integración de compilación para unas reglas que no requieren precargar activos ni almacenar páginas privadas. El manifiesto abre la agenda. La pestaña conserva solo horas, estados y una marca de usuario, salón y rol. Se invalida al salir, cambiar de cuenta, pasar ocho horas o llegar la medianoche local. No hay escritura sin red. La instalación desde cero requiere conexión.
+
+Se probó la recarga sin conexión y el cierre de sesión con Chromium. Se revisó Reportes a 360 y 1440 px. Lighthouse móvil 12.8.2 sobre la compilación local dio 97 de rendimiento y 100 de accesibilidad en `/precios`, y 91 y 96 en `/divinas-salon`. Son mediciones de laboratorio de las páginas públicas.
+
+## Fase 22 · Privacidad
+
+La función `salon.anonymize` exige propiedad, rechaza citas confirmadas y revoca permisos, avisos y enlaces. Elimina contacto, preferencias y notas. Se conservan relaciones internas, fechas, ventas y comisiones. Se probaron permisos de recepción, aislamiento entre salones y conservación de totales. El aviso en `/precios/privacidad` es un borrador. Quedan pendientes revisión de finalidades, responsable, conservación y acuerdos con proveedores.
+
+## Fase 23 · Ensayo local
+
+Se verificó la restauración temporal de las filas de 24 tablas de `salon`. El ensayo forma parte del flujo de CI. La sonda de salud consulta PostgreSQL y genera alertas locales. La instrumentación registra tipo de error y fecha sin enviar la petición ni sus datos a terceros. Se validaron 21 pruebas unitarias, 34 de PostgreSQL y 11 de navegador, formato, lint, compilación y tipos.
+
+**Pendiente antes de publicar** — Seguir la [lista de salida a beta](docs/BETA.md). Walter autorizó pruebas locales y GitHub, sin activar proveedores ni publicar la beta. Faltan los entornos separados de Vercel y Supabase, la restauración integral, la configuración externa de alertas y Sentry, la aprobación del salón y la medición de la beta.
 
 ## Antes de conectar el negocio
 

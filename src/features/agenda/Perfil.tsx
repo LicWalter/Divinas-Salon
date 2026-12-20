@@ -5,6 +5,24 @@ import { revalidatePath } from "next/cache";
 import { acceso } from "@/server/auth/sesion";
 import { withTenant } from "@/server/db";
 import { Notas } from "./Clientas";
+async function anonimizar(form: FormData) {
+  "use server";
+  const { user, business_id: b } = await acceso(["owner"]);
+  const id = z.uuid().safeParse(form.get("id")).data;
+  if (!id || form.get("confirmar") !== "on") redirect("/agenda?tab=Clientas");
+  const ok = await withTenant(
+    user,
+    b,
+    async (tx) =>
+      (await tx.execute(sql`select salon.anonymize(${b},${id}) ok`))[0].ok,
+  ).catch(() => false);
+  revalidatePath("/agenda");
+  redirect(
+    ok
+      ? "/agenda?tab=Clientas&perfil=anonimo"
+      : "/agenda?tab=Clientas&cliente=" + id + "&perfil=pendiente",
+  );
+}
 async function guardar(form: FormData) {
   "use server";
   const stop = form.get("accion") === "stop";
@@ -93,9 +111,31 @@ export async function Perfil({
           <p>{cliente.preferences || "Sin preferencias registradas."}</p>
         )}
       </article>
+      {role === "owner" && (
+        <details>
+          <summary>Privacidad de la ficha</summary>
+          <p>
+            Resuelve antes las citas confirmadas. Esta acción irreversible quita
+            el contacto, las notas y los permisos. Conserva las visitas y las
+            ventas.
+          </p>
+          <form action={anonimizar}>
+            <input type="hidden" name="id" value={cliente.id} />
+            <label>
+              <input type="checkbox" required name="confirmar" /> Verifiqué la
+              solicitud de la titular
+            </label>
+            <button className="outline">Anonimizar ficha</button>
+          </form>
+        </details>
+      )}
       {resultado && (
         <p role="status">
-          {resultado === "ok" ? "Ficha actualizada." : "No se pudo guardar."}
+          {resultado === "ok"
+            ? "Ficha actualizada."
+            : resultado === "pendiente"
+              ? "No se pudo anonimizar. Revisa si hay citas confirmadas."
+              : "No se pudo guardar."}
         </p>
       )}
     </>
