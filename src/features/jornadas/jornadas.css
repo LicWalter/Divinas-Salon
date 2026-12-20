@@ -1,0 +1,263 @@
+.jornadas {
+  width: 100%;
+  font-size: 14px;
+  margin-top: 12px;
+}
+.jornadas summary,
+.tituloSemana,
+.tituloSemana b,
+.filaAusencia,
+.sumarPausa,
+.sumarPausa button,
+.pieHorario > div,
+.panel .modalHorario label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.jornadas summary {
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--wine);
+}
+.jornadas summary::after {
+  content: "+";
+  font-size: 20px;
+  margin-left: auto;
+}
+.jornadas[open] summary::after {
+  content: "−";
+}
+.semanaTrabajo {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 16px;
+  padding: 0 16px;
+  margin-bottom: 18px;
+}
+.tituloSemana,
+.filaAusencia {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 6px 0;
+}
+.jornadas small {
+  font-size: 13px;
+  color: var(--muted);
+  display: block;
+  line-height: 1.5;
+}
+.diaTrabajo {
+  display: grid;
+  grid-template-columns: minmax(92px, 17%) 1fr auto;
+  gap: 10px;
+  align-items: center;
+  min-height: 48px;
+}
+.diaTrabajo,
+.filaAusencia {
+  border-top: 1px solid var(--line);
+}
+.diaTrabajo button,
+.filaAusencia button,
+.sumarPausa button,
+.quitarTurno {
+  font-weight: 600;
+  color: var(--wine);
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 12px;
+}
+.jornadas button:hover:not(.primary) {
+  background: var(--rose);
+}
+.resumenTurno {
+  display: inline-block;
+  vertical-align: top;
+  padding: 8px 20px 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.jornadas [role="status"]:not(:empty) {
+  color: #28614c;
+  background: #edf6ef;
+  border-radius: 12px;
+  margin: 10px 0;
+  padding: 12px;
+}
+.panel .jornadas .modalHorario {
+  width: min(94vw, 580px);
+  padding: 26px;
+  color: var(--ink);
+  scroll-padding-bottom: 85px;
+}
+.panel .modalHorario form {
+  display: block;
+}
+.modalHorario h3 {
+  font-size: 32px;
+  margin: 0 36px 0 0;
+}
+.modalHorario p {
+  font-size: 14px;
+}
+.modalHorario fieldset {
+  min-width: 0;
+}
+.turnoTrabajo,
+.pausaTrabajo {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px 14px 4px;
+  margin: 16px 0;
+}
+.turnoTrabajo legend,
+.copiarDias legend {
+  font-size: 15px;
+  font-weight: 650;
+}
+.turnoTrabajo legend {
+  padding: 0 4px;
+}
+.pausaTrabajo {
+  background: var(--rose);
+  border: 0;
+  margin-bottom: 4px;
+  padding-bottom: 12px;
+}
+.pausaTrabajo legend {
+  font-size: 14px;
+  color: var(--wine);
+}
+.quitarTurno {
+  position: absolute;
+  right: 8px;
+  top: -29px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+}
+.quitarTurno svg {
+  background: white;
+  border-radius: 4px;
+}
+.parHoras,
+.copiarDias > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.panel .jornadas .modalHorario :is(input:not([type="checkbox"]), select) {
+  min-width: 0;
+  max-width: 100%;
+  height: 46px;
+  margin: 5px 0 0;
+  padding: 8px;
+  font-size: 16px;
+  font-weight: 400;
+}
+.sumarPausa {
+  gap: 0;
+  justify-content: flex-start;
+}
+.copiarDias,
+.fechasCompletas,
+.horasAusencia {
+  margin-top: 18px;
+}
+.copiarDias > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 4px;
+}
+.panel .modalHorario label:has(input[type="checkbox"]) {
+  min-height: 42px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.modalHorario input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--wine);
+}
+.horasAusencia label + label {
+  padding-top: 12px;
+}
+.pieHorario {
+  position: sticky;
+  bottom: -26px;
+  border-top: 1px solid var(--line);
+  background: white;
+  margin-top: 15px;
+  padding: 14px 0;
+}
+.pieHorario > div {
+  justify-content: flex-end;
+}
+.pieHorario [role="alert"] {
+  color: #8e1931;
+}
+@media (max-width: 600px) {
+  .semanaTrabajo {
+    padding: 0 10px;
+  }
+  .diaTrabajo {
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .diaTrabajo button {
+    padding: 0 3px;
+  }
+  .resumenTurno {
+    display: block;
+    padding-right: 0;
+  }
+  .panel .jornadas .modalHorario {
+    padding: 20px 14px;
+  }
+  .modalHorario h3 {
+    font-size: 28px;
+  }
+  .modalHorario p {
+    margin-block: 6px;
+  }
+  .turnoTrabajo,
+  .pausaTrabajo {
+    padding-top: 10px;
+    margin-block: 9px;
+  }
+  .copiarDias {
+    margin-top: 12px;
+  }
+  .copiarDias small {
+    font-size: 12px;
+  }
+  .pieHorario {
+    margin-top: 8px;
+    padding-block: 10px;
+    bottom: -20px;
+  }
+  .copiarDias > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .turnoTrabajo,
+  .pausaTrabajo {
+    padding-inline: 9px;
+  }
+  .sumarPausa button {
+    font-size: 13px;
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .panel .modalHorario :is(.outline, .primary) {
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .fechasCompletas {
+    grid-template-columns: 1fr;
+  }
+}
