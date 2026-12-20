@@ -29,6 +29,10 @@ if (process.argv[2] === "stop") {
   run("pg_ctl", ["-D", data, "-m", "fast", "-w", "stop"]);
   process.exit();
 }
+if (!existsSync(root + "/jobs.key"))
+  writeFileSync(root + "/jobs.key", randomBytes(32).toString("hex"), {
+    flag: "wx",
+  });
 const file = root + "/secrets.json";
 if (!existsSync(file))
   writeFileSync(

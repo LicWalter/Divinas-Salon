@@ -4,7 +4,11 @@ insert into businesses(id,name,slug) values ('10000000-0000-4000-8000-0000000000
 insert into subscriptions(business_id,plan_id,status) select id,'free','active' from businesses where slug in ('divinas-salon','otro-salon') on conflict do nothing;
 update businesses set catalog_published=true where slug='divinas-salon';
 insert into members(business_id,user_id,display_name,role)
-select id,id,'Administración','owner' from businesses where slug in ('divinas-salon','otro-salon') on conflict do nothing;
+select id,id,'Administración','owner' from businesses where slug='otro-salon' on conflict do nothing;
+-- La cuenta de Auth de la demo sustituyó al propietario ficticio de la fase 3.
+update members set is_active=false
+ where business_id='10000000-0000-4000-8000-000000000001' and user_id=business_id
+   and role='owner' and display_name='Administración' and is_active;
 insert into members(business_id, user_id, display_name,role,commission_default_bps)
 select id,u::uuid,n,'stylist',c from businesses cross join (values
 ('20000000-0000-4000-8000-000000000001','Laura',4000),
@@ -32,7 +36,7 @@ insert into member_services(business_id,member_id,service_id)
 select m.business_id,m.id,s.id from members m join services s using(business_id)
 where m.business_id='10000000-0000-4000-8000-000000000001' and s.id in ('cepillado','gel','cejas','corte','facial','pierna','peinado','express','maquillaje','puntas','tinte','henna','axilas') and not exists (select from member_services ms where ms.business_id=s.business_id and ms.service_id=s.id) and role='stylist' and (display_name='Isabel' or (display_name='Laura' and category='Cabello') or (display_name='Diana' and category<>'Cabello')) on conflict do nothing;
 insert into working_hours(business_id,member_id,weekday,start_time,end_time)
-select business_id,id,d,case when d=0 then '10:00'::time else '09:00'::time end,case when d=0 then '17:00'::time else '20:00'::time end from members cross join generate_series(0,6) d where business_id='10000000-0000-4000-8000-000000000001' and role='stylist' and not exists(select from working_hours h where h.member_id=members.id);
+select business_id,id,d,case when d=0 then '10:00'::time else '09:00'::time end,case when d=0 then '17:00'::time else '20:00'::time end from members cross join generate_series(0,6) d where business_id='10000000-0000-4000-8000-000000000001' and role='stylist' and schedule_revision=1 and not exists(select from working_hours h where h.member_id=members.id);
 insert into products(business_id,name,price_cop,stock)
 select id,'Champú de muestra',35000,100 from businesses where slug in ('divinas-salon','otro-salon') and not exists(select from products where business_id=businesses.id);
 reset search_path;

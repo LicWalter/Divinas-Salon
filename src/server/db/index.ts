@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 
 export const piloto = "10000000-0000-4000-8000-000000000001";
 export const local = () => !process.env.DATABASE_URL && !process.env.VERCEL;
+let listener: ReturnType<typeof postgres>;
 let db: ReturnType<typeof drizzle>;
 function conectar() {
   if (!db) {
@@ -27,6 +28,7 @@ function conectar() {
           max: 3,
           ssl: "verify-full",
         });
+    listener = client;
     db = drizzle(client);
   }
   return db;
@@ -50,6 +52,18 @@ export function withTenant<T>(
     await tx.execute(
       sql`select set_config('request.jwt.claim.sub',${user},true),set_config('app.business_id',${business ?? ""},true)`,
     );
+    return call(tx);
+  });
+}
+
+export function escucharAgenda(fn: () => void) {
+  conectar();
+  return listener.listen("salonya_calendar", fn);
+}
+
+export function withWorker<T>(call: (tx: Tx) => Promise<T>) {
+  return conectar().transaction(async (tx) => {
+    await tx.execute(sql`set local role salonya_worker`);
     return call(tx);
   });
 }
